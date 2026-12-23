@@ -1,0 +1,310 @@
+"""Generate a generic invoice or receipt PDF.
+
+Edit DOCUMENT_TYPE, DOCUMENT, and LINE_ITEMS below, then run:
+    python3 generate_invoice.py
+
+Requires ReportLab: python3 -m pip install reportlab
+"""
+
+from __future__ import annotations
+
+from io import BytesIO
+from pathlib import Path
+from typing import Any, Mapping, Optional, Sequence
+from xml.sax.saxutils import escape
+
+from reportlab.lib import colors
+from reportlab.lib.colors import HexColor, black
+from reportlab.lib.enums import TA_LEFT, TA_RIGHT
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import inch
+from reportlab.platypus import (
+    HRFlowable,
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
+
+
+# Choose "invoice" or "receipt".
+DOCUMENT_TYPE = "invoice"
+
+# Fill in the details for the document you are creating.
+DOCUMENT = {
+    "business_name": "",
+    "from_name": "",
+    "bill_to": "",
+    "reference": "",
+    "date": "",
+    "location": "",
+    "payment_type": "",
+    "currency": "CAD",
+    "payment_method": "",
+    "thank_you": "Thank you for your business.",
+    "signature": "",
+}
+
+LINE_ITEMS = [
+    {"description": "", "amount": 0.00},
+]
+
+OUTPUT_PATH = Path(__file__).with_name(f"{DOCUMENT_TYPE.title()}_Template.pdf")
+
+
+def build_document(
+    document_type: str,
+    document: Mapping[str, str],
+    line_items: Sequence[Mapping[str, Any]],
+    output_path: Optional[Path] = None,
+) -> Optional[bytes]:
+    if document_type not in {"invoice", "receipt"}:
+        raise ValueError("document_type must be 'invoice' or 'receipt'.")
+    if not line_items:
+        raise ValueError("At least one line item is required.")
+
+    buffer = BytesIO() if output_path is None else None
+    target = buffer if buffer is not None else str(output_path)
+    doc = SimpleDocTemplate(
+        target,
+        pagesize=letter,
+        rightMargin=0.78 * inch,
+        leftMargin=0.78 * inch,
+        topMargin=0.72 * inch,
+        bottomMargin=0.72 * inch,
+    )
+
+    styles = getSampleStyleSheet()
+    styles.add(
+        ParagraphStyle(
+            name="BWTitle",
+            fontName="Helvetica-Bold",
+            fontSize=27,
+            leading=31,
+            textColor=black,
+            alignment=TA_LEFT,
+            spaceAfter=2,
+        )
+    )
+    styles.add(
+        ParagraphStyle(
+            name="BWMeta",
+            fontName="Helvetica",
+            fontSize=9,
+            leading=13,
+            textColor=HexColor("#444444"),
+        )
+    )
+    styles.add(
+        ParagraphStyle(
+            name="BWBody",
+            fontName="Helvetica",
+            fontSize=10,
+            leading=15,
+            textColor=black,
+        )
+    )
+    styles.add(
+        ParagraphStyle(
+            name="BWLabel",
+            fontName="Helvetica-Bold",
+            fontSize=8,
+            leading=11,
+            textColor=HexColor("#555555"),
+        )
+    )
+    styles.add(
+        ParagraphStyle(
+            name="BWTableHead",
+            fontName="Helvetica-Bold",
+            fontSize=9,
+            leading=12,
+            textColor=colors.white,
+        )
+    )
+    styles.add(
+        ParagraphStyle(
+            name="BWTableBody",
+            fontName="Helvetica",
+            fontSize=9.5,
+            leading=15,
+            textColor=black,
+        )
+    )
+    styles.add(
+        ParagraphStyle(
+            name="BWAmount",
+            fontName="Helvetica-Bold",
+            fontSize=10,
+            leading=14,
+            alignment=TA_RIGHT,
+            textColor=black,
+        )
+    )
+    styles.add(
+        ParagraphStyle(
+            name="BWTotalLabel",
+            fontName="Helvetica-Bold",
+            fontSize=10,
+            leading=14,
+            textColor=black,
+        )
+    )
+    styles.add(
+        ParagraphStyle(
+            name="BWTotalValue",
+            fontName="Helvetica-Bold",
+            fontSize=12,
+            leading=15,
+            alignment=TA_RIGHT,
+            textColor=black,
+        )
+    )
+
+    is_receipt = document_type == "receipt"
+    currency = document["currency"]
+    total_amount = sum(float(item["amount"]) for item in line_items)
+
+    def format_amount(amount: float) -> str:
+        return f"{amount:,.2f} {currency}"
+
+    title = "RECEIPT" if is_receipt else "INVOICE"
+    from_label = "RECEIVED BY" if is_receipt else "FROM"
+    bill_to_label = "RECEIVED FROM" if is_receipt else "BILL TO"
+    reference_label = "REFERENCE" if is_receipt else "PROJECT / REFERENCE"
+    date_label = "DATE RECEIVED" if is_receipt else "DATE ISSUED"
+    total_label = "TOTAL PAID" if is_receipt else "TOTAL AMOUNT DUE"
+
+    story = [
+        Paragraph(title, styles["BWTitle"]),
+        Paragraph(escape(document["business_name"]), styles["BWMeta"]),
+        Spacer(1, 0.18 * inch),
+        HRFlowable(width="100%", thickness=1.2, color=black),
+        Spacer(1, 0.28 * inch),
+    ]
+
+    info = [
+        [
+            Paragraph(f"<b>{from_label}</b><br/>{escape(document['from_name'])}", styles["BWBody"]),
+            Paragraph(f"<b>{bill_to_label}</b><br/>{escape(document['bill_to'])}", styles["BWBody"]),
+        ],
+        [
+            Paragraph(f"<b>{reference_label}</b><br/>{escape(document['reference'])}", styles["BWBody"]),
+            Paragraph(f"<b>{date_label}</b><br/>{escape(document['date'])}", styles["BWBody"]),
+        ],
+        [
+            Paragraph(f"<b>LOCATION</b><br/>{escape(document['location'])}", styles["BWBody"]),
+            Paragraph(f"<b>PAYMENT TYPE</b><br/>{escape(document['payment_type'])}", styles["BWBody"]),
+        ],
+    ]
+    info_table = Table(
+        info,
+        colWidths=[3.35 * inch, 3.35 * inch],
+        rowHeights=[0.52 * inch] * 3,
+    )
+    info_table.setStyle(
+        TableStyle(
+            [
+                ("BOX", (0, 0), (-1, -1), 0.7, black),
+                ("INNERGRID", (0, 0), (-1, -1), 0.45, HexColor("#B8B8B8")),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ]
+        )
+    )
+    story.extend(
+        [
+            info_table,
+            Spacer(1, 0.38 * inch),
+            Paragraph("SERVICES", styles["BWLabel"]),
+            Spacer(1, 0.10 * inch),
+        ]
+    )
+
+    items = [
+        [
+            Paragraph("DESCRIPTION", styles["BWTableHead"]),
+            Paragraph(f"AMOUNT ({currency})", styles["BWTableHead"]),
+        ],
+    ]
+    for item in line_items:
+        items.append(
+            [
+                Paragraph(escape(item["description"]), styles["BWTableBody"]),
+                Paragraph(format_amount(item["amount"]), styles["BWAmount"]),
+            ]
+        )
+
+    item_table = Table(
+        items,
+        colWidths=[5.35 * inch, 1.35 * inch],
+        repeatRows=1,
+    )
+    item_table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), black),
+                ("BOX", (0, 0), (-1, -1), 0.8, black),
+                ("INNERGRID", (0, 0), (-1, -1), 0.5, HexColor("#A8A8A8")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                ("TOPPADDING", (0, 0), (-1, -1), 12),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 12),
+            ]
+        )
+    )
+    story.extend([item_table, Spacer(1, 0.12 * inch)])
+
+    total = Table(
+        [
+            [
+                Paragraph(total_label, styles["BWTotalLabel"]),
+                Paragraph(format_amount(total_amount), styles["BWTotalValue"]),
+            ]
+        ],
+        colWidths=[5.35 * inch, 1.35 * inch],
+    )
+    total.setStyle(
+        TableStyle(
+            [
+                ("LINEABOVE", (0, 0), (-1, 0), 1.2, black),
+                ("LINEBELOW", (0, 0), (-1, 0), 1.2, black),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 12),
+                ("TOPPADDING", (0, 0), (-1, -1), 13),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 13),
+            ]
+        )
+    )
+    story.extend(
+        [
+            total,
+            Spacer(1, 0.38 * inch),
+            Paragraph("PAYMENT DETAILS", styles["BWLabel"]),
+            Spacer(1, 0.07 * inch),
+            Paragraph(f"Payment method: {escape(document['payment_method'])}", styles["BWBody"]),
+            Spacer(1, 0.28 * inch),
+            HRFlowable(width="100%", thickness=0.6, color=HexColor("#777777")),
+            Spacer(1, 0.18 * inch),
+            Paragraph(escape(document["thank_you"]), styles["BWBody"]),
+            Spacer(1, 0.42 * inch),
+            Paragraph(f"Signed: {escape(document['signature'])}", styles["BWBody"]),
+        ]
+    )
+    doc.build(story)
+    if buffer is not None:
+        return buffer.getvalue()
+
+    print(f"Generated {output_path}")
+    return None
+
+
+if __name__ == "__main__":
+    build_document(DOCUMENT_TYPE, DOCUMENT, LINE_ITEMS, OUTPUT_PATH)
