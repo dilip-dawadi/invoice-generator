@@ -319,6 +319,29 @@
         text-align: right;
       }
 
+      .mobile-amount-editable {
+        display: none;
+        width: 100%;
+        padding: 5px 4px;
+        color: inherit;
+        background: transparent;
+        border: 1px dashed transparent;
+        border-radius: 3px;
+        font: inherit;
+        text-align: right;
+        cursor: pointer;
+      }
+
+      .mobile-amount-editable:focus-visible {
+        border-color: #777;
+        outline: 0;
+        background: #fffde8;
+      }
+
+      .mobile-amount-editable:hover {
+        background: #f2f3f5;
+      }
+
       .line-total {
         display: none;
         font-weight: 700;
@@ -338,6 +361,10 @@
 
       .preview .line-total {
         display: inline-block;
+      }
+
+      .preview .empty-line-item {
+        display: none;
       }
 
       .field-editor {
@@ -370,6 +397,13 @@
         font-weight: 700;
       }
 
+      .field-editor-help {
+        margin: -10px 0 16px;
+        color: #555;
+        font-size: 13px;
+        line-height: 1.4;
+      }
+
       .field-editor textarea {
         display: block;
         width: 100%;
@@ -383,6 +417,22 @@
         font-size: 16px;
         line-height: 1.4;
         resize: vertical;
+      }
+
+      .field-editor input {
+        display: block;
+        width: 100%;
+        padding: 11px 12px;
+        color: #111;
+        background: #fff;
+        border: 1px solid #b8b8b8;
+        border-radius: 7px;
+        font: inherit;
+        font-size: 16px;
+      }
+
+      .field-editor [hidden] {
+        display: none;
       }
 
       .field-editor textarea:focus {
@@ -521,6 +571,14 @@
       @media (max-width: 779px) {
         .line-input {
           font-size: 16px;
+        }
+
+        .line-input.amount {
+          display: none;
+        }
+
+        .mobile-amount-editable {
+          display: inline-block;
         }
 
         .field-editor {
@@ -855,8 +913,8 @@
               role="textbox"
               aria-multiline="true"
               spellcheck="false"
-              data-edit-label="Service or item description"
-              data-placeholder="Describe the service or item"
+              data-edit-label="Description"
+              data-placeholder="e.g. Website design, consulting, or materials"
             ></div>
             <button
               class="remove-item no-print"
@@ -875,6 +933,13 @@
               value="0.00"
               aria-label="Amount in CAD"
             />
+            <button
+              class="mobile-amount-editable no-print"
+              type="button"
+              aria-label="Edit amount in CAD"
+            >
+              <span class="mobile-amount-text">0.00</span>
+            </button>
             <span class="line-total">$0.00</span>
           </td>
         </tr>
@@ -937,12 +1002,21 @@
       <form id="field-editor-form">
         <h2 id="field-editor-title">Edit field</h2>
         <label id="field-editor-label" for="field-editor-input"></label>
+        <p id="field-editor-help" class="field-editor-help" hidden></p>
         <textarea id="field-editor-input" rows="3"></textarea>
+        <input
+          id="field-editor-amount"
+          type="number"
+          min="0"
+          step="0.01"
+          inputmode="decimal"
+          hidden
+        />
         <div class="field-editor-actions">
           <button type="button" class="secondary" id="field-editor-cancel">
             Cancel
           </button>
-          <button type="submit">Save</button>
+          <button type="submit" id="field-editor-save">Save</button>
         </div>
       </form>
     </dialog>
@@ -965,11 +1039,18 @@
       const servicesTable = document.getElementById("services-table");
       const fieldEditor = document.getElementById("field-editor");
       const fieldEditorInput = document.getElementById("field-editor-input");
+      const fieldEditorAmountInput =
+        document.getElementById("field-editor-amount");
       const fieldEditorLabel = document.getElementById("field-editor-label");
       const fieldEditorTitle = document.getElementById("field-editor-title");
+      const fieldEditorHelp = document.getElementById("field-editor-help");
+      const fieldEditorSaveButton = document.getElementById("field-editor-save");
       const mobileEditQuery = window.matchMedia("(max-width: 779px)");
       const originalEditableAttributes = new WeakMap();
       let activeEditable = null;
+      let activeAmountInput = null;
+      let activeAmountTrigger = null;
+      let pendingNewLineItem = null;
       let currencyFormatter;
 
       function addLineItem(description = "", amount = "0.00") {
@@ -984,23 +1065,40 @@
         return row;
       }
 
+      function isBlankLineItem(description, amount) {
+        return description.trim() === "" && amount === 0;
+      }
+
       function updateTotal() {
         let totalCents = 0;
         let isValid = true;
+        const hasDescribedItem = Array.from(lineItems.rows).some((row) =>
+          row.querySelector(".item-description").innerText.trim(),
+        );
 
         for (const row of lineItems.rows) {
           const amountInput = row.querySelector(".amount");
           const amount = amountInput.valueAsNumber;
+          const description = row
+            .querySelector(".item-description")
+            .innerText.trim();
           const lineCents = Math.round(amount * 100);
           const valid =
             Number.isFinite(amount) &&
             amount >= 0 &&
             Number.isSafeInteger(lineCents);
 
+          row.classList.toggle(
+            "empty-line-item",
+            hasDescribedItem && isBlankLineItem(description, amount),
+          );
           amountInput.setAttribute(
             "aria-invalid",
             String(!Number.isFinite(amount) || amount < 0),
           );
+          row.querySelector(".mobile-amount-text").textContent = valid
+            ? (lineCents / 100).toFixed(2)
+            : amountInput.value || "--";
 
           if (!valid || !Number.isSafeInteger(totalCents + lineCents)) {
             row.querySelector(".line-total").textContent = "--";
@@ -1056,6 +1154,10 @@
         document.getElementById("total-currency").textContent = currencyCode;
         document.querySelectorAll(".amount").forEach((input) => {
           input.setAttribute("aria-label", `Amount in ${currencyCode}`);
+          input
+            .closest("td")
+            .querySelector(".mobile-amount-editable")
+            .setAttribute("aria-label", `Edit amount in ${currencyCode}`);
         });
         updateTotal();
       }
@@ -1117,7 +1219,7 @@
           });
       }
 
-      function openFieldEditor(element) {
+      function openFieldEditor(element, options = {}) {
         if (
           !mobileEditQuery.matches ||
           document.body.classList.contains("preview")
@@ -1126,20 +1228,78 @@
         }
 
         activeEditable = element;
-        fieldEditorLabel.textContent = element.dataset.editLabel || "Edit text";
+        activeAmountInput = null;
+        activeAmountTrigger = null;
+        pendingNewLineItem = options.newLineItemRow || null;
+        fieldEditorInput.hidden = false;
+        fieldEditorInput.disabled = false;
+        fieldEditorAmountInput.hidden = true;
+        fieldEditorAmountInput.disabled = true;
+        fieldEditorAmountInput.required = false;
+        const label = options.label || element.dataset.editLabel || "Text";
+        fieldEditorLabel.textContent = label;
+        fieldEditorLabel.htmlFor = fieldEditorInput.id;
         fieldEditorTitle.textContent =
-          `Edit ${fieldEditorLabel.textContent.toLowerCase()}`;
+          options.title || `Edit ${label.toLowerCase()}`;
+        fieldEditorHelp.textContent = options.helpText || "";
+        fieldEditorHelp.hidden = !options.helpText;
+        fieldEditorSaveButton.textContent = options.saveLabel || "Save";
         fieldEditorInput.value = element.innerText;
         fieldEditorInput.placeholder = element.dataset.placeholder || "";
         fieldEditor.showModal();
         fieldEditorInput.focus();
       }
 
-      fieldEditor.addEventListener("close", () => {
-        const editable = activeEditable;
+      function openAmountEditor(amountInput, trigger) {
+        if (
+          !mobileEditQuery.matches ||
+          document.body.classList.contains("preview")
+        ) {
+          return;
+        }
+
         activeEditable = null;
-        if (editable?.isConnected && !document.body.classList.contains("preview")) {
-          editable.focus();
+        activeAmountInput = amountInput;
+        activeAmountTrigger = trigger;
+        pendingNewLineItem = null;
+        fieldEditorInput.hidden = true;
+        fieldEditorInput.disabled = true;
+        fieldEditorAmountInput.hidden = false;
+        fieldEditorAmountInput.disabled = false;
+        fieldEditorAmountInput.required = true;
+        fieldEditorLabel.textContent = `Amount in ${currency.value}`;
+        fieldEditorLabel.htmlFor = fieldEditorAmountInput.id;
+        fieldEditorTitle.textContent = "Edit amount";
+        fieldEditorHelp.hidden = true;
+        fieldEditorAmountInput.setAttribute(
+          "aria-label",
+          `Amount in ${currency.value}`,
+        );
+        fieldEditorAmountInput.value = amountInput.value;
+        fieldEditor.showModal();
+        fieldEditorAmountInput.focus();
+      }
+
+      fieldEditor.addEventListener("close", () => {
+        const focusTarget = activeEditable || activeAmountTrigger;
+        if (pendingNewLineItem) {
+          pendingNewLineItem.remove();
+          pendingNewLineItem = null;
+          updateTotal();
+        }
+        activeEditable = null;
+        activeAmountInput = null;
+        activeAmountTrigger = null;
+        fieldEditorSaveButton.textContent = "Save";
+        fieldEditorInput.disabled = false;
+        fieldEditorAmountInput.hidden = true;
+        fieldEditorAmountInput.disabled = true;
+        fieldEditorAmountInput.required = false;
+        if (
+          focusTarget?.isConnected &&
+          !document.body.classList.contains("preview")
+        ) {
+          focusTarget.focus();
         }
       });
 
@@ -1147,9 +1307,16 @@
         .getElementById("field-editor-form")
         .addEventListener("submit", (event) => {
           event.preventDefault();
-          if (activeEditable) {
+          if (activeAmountInput) {
+            activeAmountInput.value = fieldEditorAmountInput.value;
+            activeAmountInput.dispatchEvent(
+              new Event("input", { bubbles: true }),
+            );
+          } else if (activeEditable) {
             activeEditable.textContent = fieldEditorInput.value;
+            updateTotal();
           }
+          pendingNewLineItem = null;
           fieldEditor.close();
         });
 
@@ -1327,6 +1494,15 @@
             throw new Error("Complete all amounts before downloading the PDF.");
           }
 
+          const pdfLineItems = Array.from(lineItems.rows, (row) => ({
+            description: row
+              .querySelector(".item-description")
+              .innerText.trim(),
+            amount: row.querySelector(".amount").valueAsNumber,
+          }));
+          const hasDescribedItem = pdfLineItems.some(
+            (item) => item.description,
+          );
           const payload = {
             document_type: documentType.value,
             business_name: document
@@ -1352,12 +1528,12 @@
             signature: document
               .getElementById("signature-value")
               .innerText.trim(),
-            line_items: Array.from(lineItems.rows, (row) => ({
-              description: row
-                .querySelector(".item-description")
-                .innerText.trim(),
-              amount: row.querySelector(".amount").valueAsNumber,
-            })),
+            line_items: hasDescribedItem
+              ? pdfLineItems.filter(
+                  (item) =>
+                    !isBlankLineItem(item.description, item.amount),
+                )
+              : pdfLineItems,
           };
           const response = await fetch("/api/pdf", {
             method: "POST",
@@ -1393,7 +1569,14 @@
         const row = addLineItem();
         const description = row.querySelector(".item-description");
         if (mobileEditQuery.matches) {
-          openFieldEditor(description);
+          openFieldEditor(description, {
+            title: "Add service or item",
+            label: "Description",
+            helpText:
+              "After adding the description, tap the amount to enter what was paid or is due.",
+            saveLabel: "Add item",
+            newLineItemRow: row,
+          });
         } else {
           description.focus();
         }
@@ -1402,6 +1585,17 @@
       lineItems.addEventListener("input", updateTotal);
       lineItems.addEventListener("click", (event) => {
         if (event.target instanceof Element) {
+          const amountTrigger = event.target.closest(
+            ".mobile-amount-editable",
+          );
+          if (amountTrigger) {
+            const amountInput = amountTrigger
+              .closest("td")
+              .querySelector(".amount");
+            openAmountEditor(amountInput, amountTrigger);
+            return;
+          }
+
           const removeButton = event.target.closest(".remove-item");
           if (removeButton) {
             removeButton.closest("tr").remove();
