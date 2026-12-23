@@ -340,6 +340,63 @@
         display: inline-block;
       }
 
+      .field-editor {
+        width: min(460px, calc(100% - 32px));
+        max-height: min(80vh, 500px);
+        overflow-y: auto;
+        padding: 22px;
+        color: #111;
+        background: #fff;
+        border: 0;
+        border-radius: 14px;
+        box-shadow: 0 16px 48px #00000033;
+      }
+
+      .field-editor::backdrop {
+        background: #11111180;
+        backdrop-filter: blur(2px);
+      }
+
+      .field-editor h2 {
+        margin: 0 0 18px;
+        font-size: 18px;
+      }
+
+      .field-editor label {
+        display: block;
+        margin-bottom: 7px;
+        color: #555;
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .field-editor textarea {
+        display: block;
+        width: 100%;
+        min-height: 100px;
+        padding: 11px 12px;
+        color: #111;
+        background: #fff;
+        border: 1px solid #b8b8b8;
+        border-radius: 7px;
+        font: inherit;
+        font-size: 16px;
+        line-height: 1.4;
+        resize: vertical;
+      }
+
+      .field-editor textarea:focus {
+        border-color: #111;
+        outline: 2px solid #1111111a;
+      }
+
+      .field-editor-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 16px;
+      }
+
       .remove-item {
         margin-top: 8px;
         padding: 4px 7px;
@@ -419,6 +476,16 @@
         background: #fffde8;
       }
 
+      .mobile-editable {
+        border-radius: 2px;
+        cursor: pointer;
+      }
+
+      .mobile-editable:focus-visible {
+        outline: 1px dashed #777;
+        background: #fffde8;
+      }
+
       body:not(.preview) [data-placeholder]:empty::before {
         color: #888;
         content: attr(data-placeholder);
@@ -450,10 +517,23 @@
           padding: 32px 24px;
         }
       }
-      /* Mobile styles for auto zoom */
+      /* Keep numeric inputs above iOS Safari's auto-zoom threshold. */
       @media (max-width: 779px) {
         .line-input {
           font-size: 16px;
+        }
+
+        .field-editor {
+          position: fixed;
+          top: auto;
+          right: 0;
+          bottom: 0;
+          left: 0;
+          width: 100%;
+          max-width: none;
+          margin: 0;
+          padding: 22px 18px max(18px, env(safe-area-inset-bottom));
+          border-radius: 16px 16px 0 0;
         }
       }
 
@@ -686,6 +766,7 @@
         class="subtitle"
         contenteditable="true"
         spellcheck="false"
+        data-edit-label="Business name"
         data-placeholder="Business name or logo"
       ></div>
       <hr />
@@ -698,6 +779,7 @@
                 id="from-value"
                 contenteditable="true"
                 spellcheck="false"
+                data-edit-label="Business or service provider"
                 data-placeholder="Business or service provider"
               ></span>
             </td>
@@ -706,6 +788,7 @@
                 id="to-value"
                 contenteditable="true"
                 spellcheck="false"
+                data-edit-label="Customer or payer"
                 data-placeholder="Customer or payer"
               ></span>
             </td>
@@ -716,6 +799,7 @@
                 id="reference-value"
                 contenteditable="true"
                 spellcheck="false"
+                data-edit-label="Project or reference"
                 data-placeholder="Optional project or reference"
               ></span>
             </td>
@@ -724,6 +808,7 @@
                 id="date-value"
                 contenteditable="true"
                 spellcheck="false"
+                data-edit-label="Date"
                 data-placeholder="Enter date"
               ></span>
             </td>
@@ -734,6 +819,7 @@
                 id="location-value"
                 contenteditable="true"
                 spellcheck="false"
+                data-edit-label="Location"
                 data-placeholder="Optional location"
               ></span>
             </td>
@@ -742,6 +828,7 @@
                 id="payment-type-value"
                 contenteditable="true"
                 spellcheck="false"
+                data-edit-label="Payment type or terms"
                 data-placeholder="Optional payment terms"
               ></span>
             </td>
@@ -768,6 +855,7 @@
               role="textbox"
               aria-multiline="true"
               spellcheck="false"
+              data-edit-label="Service or item description"
               data-placeholder="Describe the service or item"
             ></div>
             <button
@@ -814,6 +902,7 @@
             id="payment-method"
             contenteditable="true"
             spellcheck="false"
+            data-edit-label="Payment details"
             data-placeholder="Payment method or other details"
           ></span>
         </div>
@@ -824,6 +913,7 @@
         class="body-copy"
         contenteditable="true"
         spellcheck="false"
+        data-edit-label="Footer message"
       >
         Thank you for your business.
       </div>
@@ -833,10 +923,29 @@
           id="signature-value"
           contenteditable="true"
           spellcheck="false"
+          data-edit-label="Name or signature"
           data-placeholder="Name or signature"
         ></span>
       </div>
     </main>
+
+    <dialog
+      id="field-editor"
+      class="field-editor"
+      aria-labelledby="field-editor-title"
+    >
+      <form id="field-editor-form">
+        <h2 id="field-editor-title">Edit field</h2>
+        <label id="field-editor-label" for="field-editor-input"></label>
+        <textarea id="field-editor-input" rows="3"></textarea>
+        <div class="field-editor-actions">
+          <button type="button" class="secondary" id="field-editor-cancel">
+            Cancel
+          </button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </dialog>
 
     <script>
       const lineItems = document.getElementById("line-items");
@@ -854,6 +963,13 @@
       const totalLabel = document.getElementById("total-label");
       const totalTable = totalLabel.closest("table");
       const servicesTable = document.getElementById("services-table");
+      const fieldEditor = document.getElementById("field-editor");
+      const fieldEditorInput = document.getElementById("field-editor-input");
+      const fieldEditorLabel = document.getElementById("field-editor-label");
+      const fieldEditorTitle = document.getElementById("field-editor-title");
+      const mobileEditQuery = window.matchMedia("(max-width: 779px)");
+      const originalEditableAttributes = new WeakMap();
+      let activeEditable = null;
       let currencyFormatter;
 
       function addLineItem(description = "", amount = "0.00") {
@@ -863,6 +979,7 @@
         amountInput.defaultValue = amount;
         amountInput.value = amount;
         lineItems.append(row);
+        configureEditableFields();
         updateTotal();
         return row;
       }
@@ -954,6 +1071,115 @@
           toolbarHint.textContent = `Fill in your ${label} details, then preview it before printing or saving as a PDF.`;
         }
       }
+
+      function configureEditableFields(
+        isPreview = document.body.classList.contains("preview"),
+      ) {
+        const useDialog = mobileEditQuery.matches && !isPreview;
+
+        document
+          .querySelectorAll(
+            ".invoice [contenteditable], .invoice .mobile-editable",
+          )
+          .forEach((element) => {
+            if (!originalEditableAttributes.has(element)) {
+              originalEditableAttributes.set(element, {
+                role: element.getAttribute("role"),
+                ariaMultiline: element.getAttribute("aria-multiline"),
+                ariaLabel: element.getAttribute("aria-label"),
+              });
+            }
+
+            element.setAttribute("contenteditable", String(!isPreview && !useDialog));
+            element.classList.toggle("mobile-editable", useDialog);
+
+            if (useDialog) {
+              const label = element.dataset.editLabel || "this field";
+              element.setAttribute("role", "button");
+              element.setAttribute("tabindex", "0");
+              element.setAttribute("aria-label", `Edit ${label}`);
+              element.removeAttribute("aria-multiline");
+            } else {
+              const original = originalEditableAttributes.get(element);
+              element.removeAttribute("tabindex");
+              for (const [name, value] of [
+                ["role", original.role],
+                ["aria-multiline", original.ariaMultiline],
+                ["aria-label", original.ariaLabel],
+              ]) {
+                if (value === null) {
+                  element.removeAttribute(name);
+                } else {
+                  element.setAttribute(name, value);
+                }
+              }
+            }
+          });
+      }
+
+      function openFieldEditor(element) {
+        if (
+          !mobileEditQuery.matches ||
+          document.body.classList.contains("preview")
+        ) {
+          return;
+        }
+
+        activeEditable = element;
+        fieldEditorLabel.textContent = element.dataset.editLabel || "Edit text";
+        fieldEditorTitle.textContent =
+          `Edit ${fieldEditorLabel.textContent.toLowerCase()}`;
+        fieldEditorInput.value = element.innerText;
+        fieldEditorInput.placeholder = element.dataset.placeholder || "";
+        fieldEditor.showModal();
+        fieldEditorInput.focus();
+      }
+
+      fieldEditor.addEventListener("close", () => {
+        const editable = activeEditable;
+        activeEditable = null;
+        if (editable?.isConnected && !document.body.classList.contains("preview")) {
+          editable.focus();
+        }
+      });
+
+      document
+        .getElementById("field-editor-form")
+        .addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (activeEditable) {
+            activeEditable.textContent = fieldEditorInput.value;
+          }
+          fieldEditor.close();
+        });
+
+      document
+        .getElementById("field-editor-cancel")
+        .addEventListener("click", () => fieldEditor.close());
+
+      document.addEventListener("click", (event) => {
+        if (event.target instanceof Element) {
+          const editable = event.target.closest(".mobile-editable");
+          if (editable) {
+            openFieldEditor(editable);
+          }
+        }
+      });
+
+      document.addEventListener("keydown", (event) => {
+        if (
+          (event.key === "Enter" || event.key === " ") &&
+          event.target instanceof Element
+        ) {
+          const editable = event.target.closest(".mobile-editable");
+          if (editable) {
+            event.preventDefault();
+            openFieldEditor(editable);
+          }
+        }
+      });
+
+      mobileEditQuery.addEventListener("change", () => configureEditableFields());
 
       function initializeCustomSelects() {
         const widgets = Array.from(
@@ -1066,11 +1292,7 @@
           closeCustomSelects();
         }
         document.body.classList.toggle("preview", isPreview);
-        document
-          .querySelectorAll(".invoice [contenteditable]")
-          .forEach((element) => {
-            element.setAttribute("contenteditable", String(!isPreview));
-          });
+        configureEditableFields(isPreview);
         previewButton.hidden = isPreview;
         backToEditButton.hidden = !isPreview;
         downloadPdfButton.hidden =
@@ -1169,7 +1391,12 @@
 
       addItemButton.addEventListener("click", () => {
         const row = addLineItem();
-        row.querySelector(".item-description").focus();
+        const description = row.querySelector(".item-description");
+        if (mobileEditQuery.matches) {
+          openFieldEditor(description);
+        } else {
+          description.focus();
+        }
       });
 
       lineItems.addEventListener("input", updateTotal);
@@ -1186,6 +1413,7 @@
       updateCurrency();
       addLineItem();
       updateDocumentType();
+      configureEditableFields();
     </script>
   </body>
 </html>
