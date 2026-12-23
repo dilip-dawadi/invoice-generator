@@ -1,925 +1,1192 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Invoice and Receipt Template</title>
-  <style>
-    :root {
-      color-scheme: light;
-      font-family: Arial, Helvetica, sans-serif;
-      color: #111;
-      background: #f2f3f5;
-    }
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Invoice and Receipt Template</title>
+    <style>
+      :root {
+        color-scheme: light;
+        font-family: Arial, Helvetica, sans-serif;
+        color: #111;
+        background: #f2f3f5;
+      }
 
-    * {
-      box-sizing: border-box;
-    }
+      * {
+        box-sizing: border-box;
+      }
 
-    body {
-      margin: 0;
-      padding: 24px;
-    }
-
-    .toolbar {
-      max-width: 8.5in;
-      margin: 0 auto 16px;
-      padding: 14px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      background: #fff;
-      border: 1px solid #d5d8dc;
-      border-radius: 8px;
-    }
-
-    .hint {
-      margin: 0;
-      color: #444;
-      font-size: 14px;
-      line-height: 1.4;
-    }
-
-    .toolbar-actions {
-      display: flex;
-      flex: 0 0 auto;
-      align-items: center;
-      gap: 10px;
-    }
-
-    button {
-      flex: 0 0 auto;
-      padding: 10px 16px;
-      color: #fff;
-      background: #111;
-      border: 0;
-      border-radius: 5px;
-      font: inherit;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .select-group {
-      position: relative;
-      display: flex;
-      min-width: 132px;
-      flex-direction: column;
-      justify-content: center;
-      gap: 3px;
-      padding: 7px 11px;
-      background: #fff;
-      border: 1px solid #d5d8dc;
-      border-radius: 7px;
-      transition: border-color 120ms ease, box-shadow 120ms ease;
-    }
-
-    .select-group:hover {
-      border-color: #999;
-    }
-
-    .select-group:focus-within {
-      border-color: #111;
-      box-shadow: 0 0 0 2px #11111114;
-    }
-
-    .select-label {
-      color: #777;
-      font-size: 9px;
-      font-weight: 700;
-      line-height: 11px;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-    }
-
-    .select-trigger {
-      display: flex;
-      width: 100%;
-      min-width: 0;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 0;
-      border: 0;
-      background-color: transparent;
-      color: #111;
-      font: inherit;
-      font-size: 14px;
-      font-weight: 700;
-      line-height: 18px;
-      cursor: pointer;
-      outline: none;
-    }
-
-    .select-trigger:hover {
-      background: transparent;
-    }
-
-    .select-trigger:focus-visible {
-      outline: none;
-    }
-
-    .select-chevron {
-      width: 9px;
-      height: 9px;
-      flex: 0 0 auto;
-      margin: -4px 2px 0 0;
-      border-right: 1.5px solid currentColor;
-      border-bottom: 1.5px solid currentColor;
-      transform: rotate(45deg);
-    }
-
-    .select-menu {
-      position: absolute;
-      z-index: 20;
-      top: calc(100% + 8px);
-      right: 0;
-      left: 0;
-      max-height: 240px;
-      overflow-y: auto;
-      padding: 5px;
-      background: #fff;
-      border: 1px solid #d5d8dc;
-      border-radius: 8px;
-      box-shadow: 0 12px 24px #0000001a;
-    }
-
-    .select-option {
-      display: flex;
-      width: 100%;
-      align-items: center;
-      justify-content: space-between;
-      padding: 9px 10px;
-      color: #222;
-      background: transparent;
-      border: 0;
-      border-radius: 5px;
-      font: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      text-align: left;
-      cursor: pointer;
-    }
-
-    .select-option:hover:not([aria-selected="true"]),
-    .select-option:focus-visible:not([aria-selected="true"]) {
-      color: #111;
-      background: #f2f3f5;
-    }
-
-    .select-option[aria-selected="true"] {
-      color: #fff;
-      background: #111;
-    }
-
-    .select-option[aria-selected="true"]::after {
-      width: 7px;
-      height: 11px;
-      margin: -3px 3px 0 8px;
-      border-right: 2px solid currentColor;
-      border-bottom: 2px solid currentColor;
-      content: "";
-      transform: rotate(45deg);
-    }
-
-    button:hover {
-      background: #333;
-    }
-
-    .secondary-button {
-      color: #111;
-      background: #fff;
-      border: 1px solid #777;
-    }
-
-    .secondary-button:hover {
-      background: #f2f3f5;
-    }
-
-    .invoice {
-      width: 8.5in;
-      min-height: 11in;
-      margin: 0 auto;
-      padding: 0.72in 0.78in;
-      background: #fff;
-      box-shadow: 0 2px 12px #0000001a;
-    }
-
-    h1 {
-      margin: 0 0 2px;
-      font-size: 27px;
-      line-height: 31px;
-    }
-
-    .subtitle {
-      color: #444;
-      font-size: 9px;
-      line-height: 13px;
-    }
-
-    hr {
-      border: 0;
-      border-top: 1.2px solid #111;
-      margin: 18px 0 27px;
-    }
-
-    .info {
-      width: 100%;
-      margin-bottom: 36px;
-      border-collapse: collapse;
-      table-layout: fixed;
-    }
-
-    .info td {
-      width: 50%;
-      height: 50px;
-      padding: 8px 12px;
-      border: 1px solid #b8b8b8;
-      vertical-align: middle;
-      font-size: 10px;
-      line-height: 15px;
-    }
-
-    .info tr:first-child td {
-      border-top: 1px solid #111;
-    }
-
-    .info tr:last-child td {
-      border-bottom: 1px solid #111;
-    }
-
-    .info td:first-child {
-      border-left: 1px solid #111;
-    }
-
-    .info td:last-child {
-      border-right: 1px solid #111;
-    }
-
-    .section-label {
-      margin-bottom: 9px;
-      color: #555;
-      font-size: 8px;
-      font-weight: 700;
-      line-height: 11px;
-      letter-spacing: 0.02em;
-    }
-
-    .items {
-      width: 100%;
-      border-collapse: collapse;
-      table-layout: fixed;
-    }
-
-    .items th,
-    .items td {
-      padding: 12px;
-      border: 1px solid #111;
-      text-align: left;
-      vertical-align: top;
-      font-size: 9.5px;
-      line-height: 15px;
-    }
-
-    .items th {
-      color: #fff;
-      background: #111;
-      font-size: 9px;
-      line-height: 12px;
-    }
-
-    .items th:nth-child(2) {
-      width: 1.35in;
-    }
-
-    .items td:nth-child(2) {
-      text-align: right;
-      white-space: nowrap;
-    }
-
-    .description-cell {
-      white-space: normal;
-    }
-
-    .item-description {
-      min-height: 1em;
-    }
-
-    .line-input {
-      width: 100%;
-      min-width: 0;
-      padding: 5px 4px;
-      border: 1px solid #b8b8b8;
-      border-radius: 3px;
-      color: inherit;
-      background: #fff;
-      font: inherit;
-      text-align: right;
-    }
-
-    .line-total {
-      display: none;
-      font-weight: 700;
-    }
-
-    .preview .no-print {
-      display: none !important;
-    }
-
-    .preview .edit-only {
-      display: none !important;
-    }
-
-    .preview .line-input.amount {
-      display: none;
-    }
-
-    .preview .line-total {
-      display: inline-block;
-    }
-
-    .remove-item {
-      margin-top: 8px;
-      padding: 4px 7px;
-      color: #444;
-      background: #fff;
-      border: 1px solid #b8b8b8;
-      font-size: 8px;
-      font-weight: 400;
-    }
-
-    .remove-item:hover {
-      color: #111;
-      background: #f2f3f5;
-    }
-
-    .add-item {
-      margin-top: 10px;
-      padding: 7px 10px;
-      color: #111;
-      background: #fff;
-      border: 1px solid #777;
-      font-size: 10px;
-    }
-
-    .add-item:hover {
-      background: #f2f3f5;
-    }
-
-    .total {
-      width: 100%;
-      margin-top: 9px;
-      border-top: 1.2px solid #111;
-      border-bottom: 1.2px solid #111;
-      border-collapse: collapse;
-    }
-
-    .total td {
-      padding: 13px 12px;
-      font-size: 10px;
-      font-weight: 700;
-      line-height: 14px;
-    }
-
-    .total td:last-child {
-      text-align: right;
-      font-size: 12px;
-      line-height: 15px;
-      white-space: nowrap;
-    }
-
-    .payment {
-      margin-top: 35px;
-    }
-
-    .body-copy {
-      font-size: 10px;
-      line-height: 15px;
-    }
-
-    .footer-rule {
-      margin: 27px 0 17px;
-      border-top: 0.6px solid #777;
-    }
-
-    .signature {
-      margin-top: 42px;
-    }
-
-    [contenteditable="true"] {
-      border-radius: 2px;
-      outline: 1px dashed transparent;
-    }
-
-    [contenteditable="true"]:hover,
-    [contenteditable="true"]:focus {
-      outline-color: #777;
-      background: #fffde8;
-    }
-
-    body:not(.preview) [data-placeholder]:empty::before {
-      color: #888;
-      content: attr(data-placeholder);
-      pointer-events: none;
-    }
-
-    @media (max-width: 760px) {
       body {
-        padding: 12px;
+        margin: 0;
+        padding: 24px;
       }
 
       .toolbar {
-        align-items: flex-start;
-        flex-direction: column;
+        max-width: 8.5in;
+        margin: 0 auto 16px;
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        background: #fff;
+        border: 1px solid #d5d8dc;
+        border-radius: 8px;
+      }
+
+      .hint {
+        margin: 0;
+        color: #444;
+        font-size: 14px;
+        line-height: 1.4;
       }
 
       .toolbar-actions {
-        width: 100%;
-        flex-wrap: wrap;
+        display: flex;
+        flex: 0 0 auto;
+        align-items: center;
+        gap: 10px;
+      }
+
+      button {
+        flex: 0 0 auto;
+        padding: 10px 16px;
+        color: #fff;
+        background: #111;
+        border: 0;
+        border-radius: 5px;
+        font: inherit;
+        font-weight: 700;
+        cursor: pointer;
       }
 
       .select-group {
-        flex: 1 1 132px;
+        position: relative;
+        display: flex;
+        min-width: 132px;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+        padding: 7px 11px;
+        background: #fff;
+        border: 1px solid #d5d8dc;
+        border-radius: 7px;
+        transition:
+          border-color 120ms ease,
+          box-shadow 120ms ease;
+      }
+
+      .select-group:hover {
+        border-color: #999;
+      }
+
+      .select-group:focus-within {
+        border-color: #111;
+        box-shadow: 0 0 0 2px #11111114;
+      }
+
+      .select-label {
+        color: #777;
+        font-size: 9px;
+        font-weight: 700;
+        line-height: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      .select-trigger {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0;
+        border: 0;
+        background-color: transparent;
+        color: #111;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 18px;
+        cursor: pointer;
+        outline: none;
+      }
+
+      .select-trigger:hover {
+        background: transparent;
+      }
+
+      .select-trigger:focus-visible {
+        outline: none;
+      }
+
+      .select-chevron {
+        width: 9px;
+        height: 9px;
+        flex: 0 0 auto;
+        margin: -4px 2px 0 0;
+        border-right: 1.5px solid currentColor;
+        border-bottom: 1.5px solid currentColor;
+        transform: rotate(45deg);
+      }
+
+      .select-menu {
+        position: absolute;
+        z-index: 20;
+        top: calc(100% + 8px);
+        right: 0;
+        left: 0;
+        max-height: 240px;
+        overflow-y: auto;
+        padding: 5px;
+        background: #fff;
+        border: 1px solid #d5d8dc;
+        border-radius: 8px;
+        box-shadow: 0 12px 24px #0000001a;
+      }
+
+      .select-option {
+        display: flex;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        padding: 9px 10px;
+        color: #222;
+        background: transparent;
+        border: 0;
+        border-radius: 5px;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .select-option:hover:not([aria-selected="true"]),
+      .select-option:focus-visible:not([aria-selected="true"]) {
+        color: #111;
+        background: #f2f3f5;
+      }
+
+      .select-option[aria-selected="true"] {
+        color: #fff;
+        background: #111;
+      }
+
+      .select-option[aria-selected="true"]::after {
+        width: 7px;
+        height: 11px;
+        margin: -3px 3px 0 8px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        content: "";
+        transform: rotate(45deg);
+      }
+
+      button:hover {
+        background: #333;
+      }
+
+      .secondary-button {
+        color: #111;
+        background: #fff;
+        border: 1px solid #777;
+      }
+
+      .secondary-button:hover {
+        background: #f2f3f5;
       }
 
       .invoice {
-        width: 100%;
-        min-height: auto;
-        padding: 32px 24px;
-      }
-    }
-
-    @media print {
-      @page {
-        size: letter;
-        margin: 0.72in 0.78in;
-      }
-
-      body {
-        padding: 0;
+        width: 8.5in;
+        min-height: 11in;
+        margin: 0 auto;
+        padding: 0.72in 0.78in;
         background: #fff;
+        box-shadow: 0 2px 12px #0000001a;
       }
 
-      .toolbar {
+      h1 {
+        margin: 0 0 2px;
+        font-size: 27px;
+        line-height: 31px;
+      }
+
+      .subtitle {
+        color: #444;
+        font-size: 9px;
+        line-height: 13px;
+      }
+
+      hr {
+        border: 0;
+        border-top: 1.2px solid #111;
+        margin: 18px 0 27px;
+      }
+
+      .info {
+        width: 100%;
+        margin-bottom: 36px;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+
+      .info td {
+        width: 50%;
+        height: 50px;
+        padding: 8px 12px;
+        border: 1px solid #b8b8b8;
+        vertical-align: middle;
+        font-size: 10px;
+        line-height: 15px;
+      }
+
+      .info tr:first-child td {
+        border-top: 1px solid #111;
+      }
+
+      .info tr:last-child td {
+        border-bottom: 1px solid #111;
+      }
+
+      .info td:first-child {
+        border-left: 1px solid #111;
+      }
+
+      .info td:last-child {
+        border-right: 1px solid #111;
+      }
+
+      .section-label {
+        margin-bottom: 9px;
+        color: #555;
+        font-size: 8px;
+        font-weight: 700;
+        line-height: 11px;
+        letter-spacing: 0.02em;
+      }
+
+      .items {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+      }
+
+      .items th,
+      .items td {
+        padding: 12px;
+        border: 1px solid #111;
+        text-align: left;
+        vertical-align: top;
+        font-size: 9.5px;
+        line-height: 15px;
+      }
+
+      .items th {
+        color: #fff;
+        background: #111;
+        font-size: 9px;
+        line-height: 12px;
+      }
+
+      .items th:nth-child(2) {
+        width: 1.35in;
+      }
+
+      .items td:nth-child(2) {
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      .description-cell {
+        white-space: normal;
+      }
+
+      .item-description {
+        min-height: 1em;
+      }
+
+      .line-input {
+        width: 100%;
+        min-width: 0;
+        padding: 5px 4px;
+        border: 1px solid #b8b8b8;
+        border-radius: 3px;
+        color: inherit;
+        background: #fff;
+        font: inherit;
+        text-align: right;
+      }
+
+      .line-total {
+        display: none;
+        font-weight: 700;
+      }
+
+      .preview .no-print {
+        display: none !important;
+      }
+
+      .preview .edit-only {
+        display: none !important;
+      }
+
+      .preview .line-input.amount {
         display: none;
       }
 
-      .invoice {
-        width: auto;
-        min-height: auto;
-        margin: 0;
-        padding: 0;
-        box-shadow: none;
+      .preview .line-total {
+        display: inline-block;
+      }
+
+      .remove-item {
+        margin-top: 8px;
+        padding: 4px 7px;
+        color: #444;
+        background: #fff;
+        border: 1px solid #b8b8b8;
+        font-size: 8px;
+        font-weight: 400;
+      }
+
+      .remove-item:hover {
+        color: #111;
+        background: #f2f3f5;
+      }
+
+      .add-item {
+        margin-top: 10px;
+        padding: 7px 10px;
+        color: #111;
+        background: #fff;
+        border: 1px solid #777;
+        font-size: 10px;
+      }
+
+      .add-item:hover {
+        background: #f2f3f5;
+      }
+
+      .total {
+        width: 100%;
+        margin-top: 9px;
+        border-top: 1.2px solid #111;
+        border-bottom: 1.2px solid #111;
+        border-collapse: collapse;
+      }
+
+      .total td {
+        padding: 13px 12px;
+        font-size: 10px;
+        font-weight: 700;
+        line-height: 14px;
+      }
+
+      .total td:last-child {
+        text-align: right;
+        font-size: 12px;
+        line-height: 15px;
+        white-space: nowrap;
+      }
+
+      .payment {
+        margin-top: 35px;
+      }
+
+      .body-copy {
+        font-size: 10px;
+        line-height: 15px;
+      }
+
+      .footer-rule {
+        margin: 27px 0 17px;
+        border-top: 0.6px solid #777;
+      }
+
+      .signature {
+        margin-top: 42px;
+      }
+
+      [contenteditable="true"] {
+        border-radius: 2px;
+        outline: 1px dashed transparent;
       }
 
       [contenteditable="true"]:hover,
       [contenteditable="true"]:focus {
-        outline: 0;
-        background: transparent;
+        outline-color: #777;
+        background: #fffde8;
       }
 
-      .no-print {
-        display: none !important;
+      body:not(.preview) [data-placeholder]:empty::before {
+        color: #888;
+        content: attr(data-placeholder);
+        pointer-events: none;
       }
 
-      .line-input {
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-        appearance: none;
+      @media (max-width: 760px) {
+        body {
+          padding: 12px;
+        }
+
+        .toolbar {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .toolbar-actions {
+          width: 100%;
+          flex-wrap: wrap;
+        }
+
+        .select-group {
+          flex: 1 1 132px;
+        }
+
+        .invoice {
+          width: 100%;
+          min-height: auto;
+          padding: 32px 24px;
+        }
+      }
+      /* Mobile styles for auto zoom */
+      @media (max-width: 779px) {
+        .line-input,
+        [contenteditable="true"]:focus {
+          font-size: 16px;
+        }
       }
 
-      .line-input.amount {
-        display: none;
-      }
+      @media print {
+        @page {
+          size: letter;
+          margin: 0.72in 0.78in;
+        }
 
-      .line-total {
-        display: inline-block;
-      }
+        body {
+          padding: 0;
+          background: #fff;
+        }
 
-      [data-placeholder]:empty::before {
-        content: none !important;
+        .toolbar {
+          display: none;
+        }
+
+        .invoice {
+          width: auto;
+          min-height: auto;
+          margin: 0;
+          padding: 0;
+          box-shadow: none;
+        }
+
+        [contenteditable="true"]:hover,
+        [contenteditable="true"]:focus {
+          outline: 0;
+          background: transparent;
+        }
+
+        .no-print {
+          display: none !important;
+        }
+
+        .line-input {
+          padding: 0;
+          border: 0;
+          border-radius: 0;
+          background: transparent;
+          appearance: none;
+        }
+
+        .line-input.amount {
+          display: none;
+        }
+
+        .line-total {
+          display: inline-block;
+        }
+
+        [data-placeholder]:empty::before {
+          content: none !important;
+        }
       }
-    }
-  </style>
-</head>
-<body>
-  <div class="toolbar">
-    <p id="toolbar-hint" class="hint">Choose a document type and fill in your details, then preview it.</p>
-    <div class="toolbar-actions">
-      <div class="select-group edit-only" data-select-widget>
-        <span id="document-type-label" class="select-label">Document type</span>
-        <input id="document-type" type="hidden" value="invoice">
-        <button class="select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="document-type-label document-type-value" aria-controls="document-type-options">
-          <span id="document-type-value">Invoice</span>
-          <span class="select-chevron" aria-hidden="true"></span>
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <p id="toolbar-hint" class="hint">
+        Choose a document type and fill in your details, then preview it.
+      </p>
+      <div class="toolbar-actions">
+        <div class="select-group edit-only" data-select-widget>
+          <span id="document-type-label" class="select-label"
+            >Document type</span
+          >
+          <input id="document-type" type="hidden" value="invoice" />
+          <button
+            class="select-trigger"
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-labelledby="document-type-label document-type-value"
+            aria-controls="document-type-options"
+          >
+            <span id="document-type-value">Invoice</span>
+            <span class="select-chevron" aria-hidden="true"></span>
+          </button>
+          <div
+            id="document-type-options"
+            class="select-menu"
+            role="listbox"
+            aria-labelledby="document-type-label"
+            hidden
+          >
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="invoice"
+              aria-selected="true"
+              tabindex="-1"
+            >
+              Invoice
+            </button>
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="receipt"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Receipt
+            </button>
+          </div>
+        </div>
+        <div class="select-group edit-only" data-select-widget>
+          <span id="currency-label-control" class="select-label">Currency</span>
+          <input id="currency" type="hidden" value="CAD" />
+          <button
+            class="select-trigger"
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded="false"
+            aria-labelledby="currency-label-control currency-value"
+            aria-controls="currency-options"
+          >
+            <span id="currency-value">CAD</span>
+            <span class="select-chevron" aria-hidden="true"></span>
+          </button>
+          <div
+            id="currency-options"
+            class="select-menu"
+            role="listbox"
+            aria-labelledby="currency-label-control"
+            hidden
+          >
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="CAD"
+              aria-selected="true"
+              tabindex="-1"
+            >
+              CAD
+            </button>
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="USD"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              USD
+            </button>
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="EUR"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              EUR
+            </button>
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="GBP"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              GBP
+            </button>
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="AUD"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              AUD
+            </button>
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="NZD"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              NZD
+            </button>
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="INR"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              INR
+            </button>
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="NPR"
+              aria-selected="false"
+              tabindex="-1"
+            >
+              NPR
+            </button>
+          </div>
+        </div>
+        <button id="preview-invoice" type="button">Preview invoice</button>
+        <button id="back-to-edit" class="secondary-button" type="button" hidden>
+          Back to edit
         </button>
-        <div id="document-type-options" class="select-menu" role="listbox" aria-labelledby="document-type-label" hidden>
-          <button class="select-option" type="button" role="option" data-value="invoice" aria-selected="true" tabindex="-1">Invoice</button>
-          <button class="select-option" type="button" role="option" data-value="receipt" aria-selected="false" tabindex="-1">Receipt</button>
+        <button id="download-pdf" class="secondary-button" type="button" hidden>
+          Download PDF
+        </button>
+        <button id="print-invoice" type="button" hidden>
+          Print / Save as PDF
+        </button>
+      </div>
+    </div>
+
+    <main class="invoice">
+      <h1 id="document-title">INVOICE</h1>
+      <div
+        id="business-name"
+        class="subtitle"
+        contenteditable="true"
+        spellcheck="false"
+        data-placeholder="Business name or logo"
+      ></div>
+      <hr />
+
+      <table class="info" aria-label="Invoice details">
+        <tbody>
+          <tr>
+            <td>
+              <b id="from-label">FROM</b><br /><span
+                id="from-value"
+                contenteditable="true"
+                spellcheck="false"
+                data-placeholder="Business or service provider"
+              ></span>
+            </td>
+            <td>
+              <b id="to-label">BILL TO</b><br /><span
+                id="to-value"
+                contenteditable="true"
+                spellcheck="false"
+                data-placeholder="Customer or payer"
+              ></span>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <b id="reference-label">PROJECT / REFERENCE</b><br /><span
+                id="reference-value"
+                contenteditable="true"
+                spellcheck="false"
+                data-placeholder="Optional project or reference"
+              ></span>
+            </td>
+            <td>
+              <b id="date-label">DATE ISSUED</b><br /><span
+                id="date-value"
+                contenteditable="true"
+                spellcheck="false"
+                data-placeholder="Enter date"
+              ></span>
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <b>LOCATION</b><br /><span
+                id="location-value"
+                contenteditable="true"
+                spellcheck="false"
+                data-placeholder="Optional location"
+              ></span>
+            </td>
+            <td>
+              <b>PAYMENT TYPE</b><br /><span
+                id="payment-type-value"
+                contenteditable="true"
+                spellcheck="false"
+                data-placeholder="Optional payment terms"
+              ></span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="section-label">SERVICES</div>
+      <table id="services-table" class="items" aria-label="Invoice services">
+        <thead>
+          <tr>
+            <th>DESCRIPTION</th>
+            <th>AMOUNT (<span id="currency-label">CAD</span>)</th>
+          </tr>
+        </thead>
+        <tbody id="line-items"></tbody>
+      </table>
+      <template id="line-item-template">
+        <tr>
+          <td class="description-cell">
+            <div
+              class="item-description"
+              contenteditable="true"
+              role="textbox"
+              aria-multiline="true"
+              spellcheck="false"
+              data-placeholder="Describe the service or item"
+            ></div>
+            <button
+              class="remove-item no-print"
+              type="button"
+              aria-label="Remove line item"
+            >
+              Remove
+            </button>
+          </td>
+          <td>
+            <input
+              class="line-input amount"
+              type="number"
+              min="0"
+              step="0.01"
+              value="0.00"
+              aria-label="Amount in CAD"
+            />
+            <span class="line-total">$0.00</span>
+          </td>
+        </tr>
+      </template>
+      <button id="add-item" class="add-item no-print" type="button">
+        + Add service or item
+      </button>
+
+      <table class="total" aria-label="Total amount due">
+        <tbody>
+          <tr>
+            <td id="total-label">TOTAL AMOUNT DUE</td>
+            <td>
+              <span id="total-amount">$0.00</span>
+              <span id="total-currency">CAD</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="payment">
+        <div class="section-label">PAYMENT DETAILS</div>
+        <div class="body-copy">
+          <span
+            id="payment-method"
+            contenteditable="true"
+            spellcheck="false"
+            data-placeholder="Payment method or other details"
+          ></span>
         </div>
       </div>
-      <div class="select-group edit-only" data-select-widget>
-        <span id="currency-label-control" class="select-label">Currency</span>
-        <input id="currency" type="hidden" value="CAD">
-        <button class="select-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="currency-label-control currency-value" aria-controls="currency-options">
-          <span id="currency-value">CAD</span>
-          <span class="select-chevron" aria-hidden="true"></span>
-        </button>
-        <div id="currency-options" class="select-menu" role="listbox" aria-labelledby="currency-label-control" hidden>
-          <button class="select-option" type="button" role="option" data-value="CAD" aria-selected="true" tabindex="-1">CAD</button>
-          <button class="select-option" type="button" role="option" data-value="USD" aria-selected="false" tabindex="-1">USD</button>
-          <button class="select-option" type="button" role="option" data-value="EUR" aria-selected="false" tabindex="-1">EUR</button>
-          <button class="select-option" type="button" role="option" data-value="GBP" aria-selected="false" tabindex="-1">GBP</button>
-          <button class="select-option" type="button" role="option" data-value="AUD" aria-selected="false" tabindex="-1">AUD</button>
-          <button class="select-option" type="button" role="option" data-value="NZD" aria-selected="false" tabindex="-1">NZD</button>
-          <button class="select-option" type="button" role="option" data-value="INR" aria-selected="false" tabindex="-1">INR</button>
-          <button class="select-option" type="button" role="option" data-value="NPR" aria-selected="false" tabindex="-1">NPR</button>
-        </div>
+      <hr class="footer-rule" />
+      <div
+        id="thank-you"
+        class="body-copy"
+        contenteditable="true"
+        spellcheck="false"
+      >
+        Thank you for your business.
       </div>
-      <button id="preview-invoice" type="button">Preview invoice</button>
-      <button id="back-to-edit" class="secondary-button" type="button" hidden>Back to edit</button>
-      <button id="download-pdf" class="secondary-button" type="button" hidden>Download PDF</button>
-      <button id="print-invoice" type="button" hidden>Print / Save as PDF</button>
-    </div>
-  </div>
+      <div class="body-copy signature">
+        Signed:
+        <span
+          id="signature-value"
+          contenteditable="true"
+          spellcheck="false"
+          data-placeholder="Name or signature"
+        ></span>
+      </div>
+    </main>
 
-  <main class="invoice">
-    <h1 id="document-title">INVOICE</h1>
-    <div id="business-name" class="subtitle" contenteditable="true" spellcheck="false" data-placeholder="Business name or logo"></div>
-    <hr>
+    <script>
+      const lineItems = document.getElementById("line-items");
+      const lineItemTemplate = document.getElementById("line-item-template");
+      const addItemButton = document.getElementById("add-item");
+      const totalAmount = document.getElementById("total-amount");
+      const toolbarHint = document.getElementById("toolbar-hint");
+      const previewButton = document.getElementById("preview-invoice");
+      const backToEditButton = document.getElementById("back-to-edit");
+      const downloadPdfButton = document.getElementById("download-pdf");
+      const printButton = document.getElementById("print-invoice");
+      const documentType = document.getElementById("document-type");
+      const currency = document.getElementById("currency");
+      const documentTitle = document.getElementById("document-title");
+      const totalLabel = document.getElementById("total-label");
+      const totalTable = totalLabel.closest("table");
+      const servicesTable = document.getElementById("services-table");
+      let currencyFormatter;
 
-    <table class="info" aria-label="Invoice details">
-      <tbody>
-        <tr>
-          <td><b id="from-label">FROM</b><br><span id="from-value" contenteditable="true" spellcheck="false" data-placeholder="Business or service provider"></span></td>
-          <td><b id="to-label">BILL TO</b><br><span id="to-value" contenteditable="true" spellcheck="false" data-placeholder="Customer or payer"></span></td>
-        </tr>
-        <tr>
-          <td><b id="reference-label">PROJECT / REFERENCE</b><br><span id="reference-value" contenteditable="true" spellcheck="false" data-placeholder="Optional project or reference"></span></td>
-          <td><b id="date-label">DATE ISSUED</b><br><span id="date-value" contenteditable="true" spellcheck="false" data-placeholder="Enter date"></span></td>
-        </tr>
-        <tr>
-          <td><b>LOCATION</b><br><span id="location-value" contenteditable="true" spellcheck="false" data-placeholder="Optional location"></span></td>
-          <td><b>PAYMENT TYPE</b><br><span id="payment-type-value" contenteditable="true" spellcheck="false" data-placeholder="Optional payment terms"></span></td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="section-label">SERVICES</div>
-    <table id="services-table" class="items" aria-label="Invoice services">
-      <thead>
-        <tr>
-          <th>DESCRIPTION</th>
-          <th>AMOUNT (<span id="currency-label">CAD</span>)</th>
-        </tr>
-      </thead>
-      <tbody id="line-items"></tbody>
-    </table>
-    <template id="line-item-template">
-      <tr>
-        <td class="description-cell">
-          <div class="item-description" contenteditable="true" role="textbox" aria-multiline="true" spellcheck="false" data-placeholder="Describe the service or item"></div>
-          <button class="remove-item no-print" type="button" aria-label="Remove line item">Remove</button>
-        </td>
-        <td>
-          <input class="line-input amount" type="number" min="0" step="0.01" value="0.00" aria-label="Amount in CAD">
-          <span class="line-total">$0.00</span>
-        </td>
-      </tr>
-    </template>
-    <button id="add-item" class="add-item no-print" type="button">+ Add service or item</button>
-
-    <table class="total" aria-label="Total amount due">
-      <tbody>
-        <tr>
-          <td id="total-label">TOTAL AMOUNT DUE</td>
-          <td><span id="total-amount">$0.00</span> <span id="total-currency">CAD</span></td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="payment">
-      <div class="section-label">PAYMENT DETAILS</div>
-      <div class="body-copy"><span id="payment-method" contenteditable="true" spellcheck="false" data-placeholder="Payment method or other details"></span></div>
-    </div>
-    <hr class="footer-rule">
-    <div id="thank-you" class="body-copy" contenteditable="true" spellcheck="false">Thank you for your business.</div>
-    <div class="body-copy signature">Signed: <span id="signature-value" contenteditable="true" spellcheck="false" data-placeholder="Name or signature"></span></div>
-  </main>
-
-  <script>
-    const lineItems = document.getElementById("line-items");
-    const lineItemTemplate = document.getElementById("line-item-template");
-    const addItemButton = document.getElementById("add-item");
-    const totalAmount = document.getElementById("total-amount");
-    const toolbarHint = document.getElementById("toolbar-hint");
-    const previewButton = document.getElementById("preview-invoice");
-    const backToEditButton = document.getElementById("back-to-edit");
-    const downloadPdfButton = document.getElementById("download-pdf");
-    const printButton = document.getElementById("print-invoice");
-    const documentType = document.getElementById("document-type");
-    const currency = document.getElementById("currency");
-    const documentTitle = document.getElementById("document-title");
-    const totalLabel = document.getElementById("total-label");
-    const totalTable = totalLabel.closest("table");
-    const servicesTable = document.getElementById("services-table");
-    let currencyFormatter;
-
-    function addLineItem(description = "", amount = "0.00") {
-      const row = lineItemTemplate.content.firstElementChild.cloneNode(true);
-      const amountInput = row.querySelector(".amount");
-      row.querySelector(".item-description").textContent = description;
-      amountInput.defaultValue = amount;
-      amountInput.value = amount;
-      lineItems.append(row);
-      updateTotal();
-      return row;
-    }
-
-    function updateTotal() {
-      let totalCents = 0;
-      let isValid = true;
-
-      for (const row of lineItems.rows) {
+      function addLineItem(description = "", amount = "0.00") {
+        const row = lineItemTemplate.content.firstElementChild.cloneNode(true);
         const amountInput = row.querySelector(".amount");
-        const amount = amountInput.valueAsNumber;
-        const lineCents = Math.round(amount * 100);
-        const valid = Number.isFinite(amount)
-          && amount >= 0
-          && Number.isSafeInteger(lineCents);
+        row.querySelector(".item-description").textContent = description;
+        amountInput.defaultValue = amount;
+        amountInput.value = amount;
+        lineItems.append(row);
+        updateTotal();
+        return row;
+      }
 
-        amountInput.setAttribute("aria-invalid", String(!Number.isFinite(amount) || amount < 0));
+      function updateTotal() {
+        let totalCents = 0;
+        let isValid = true;
 
-        if (!valid || !Number.isSafeInteger(totalCents + lineCents)) {
-          row.querySelector(".line-total").textContent = "--";
-          isValid = false;
-          continue;
+        for (const row of lineItems.rows) {
+          const amountInput = row.querySelector(".amount");
+          const amount = amountInput.valueAsNumber;
+          const lineCents = Math.round(amount * 100);
+          const valid =
+            Number.isFinite(amount) &&
+            amount >= 0 &&
+            Number.isSafeInteger(lineCents);
+
+          amountInput.setAttribute(
+            "aria-invalid",
+            String(!Number.isFinite(amount) || amount < 0),
+          );
+
+          if (!valid || !Number.isSafeInteger(totalCents + lineCents)) {
+            row.querySelector(".line-total").textContent = "--";
+            isValid = false;
+            continue;
+          }
+
+          row.querySelector(".line-total").textContent =
+            currencyFormatter.format(lineCents / 100);
+          totalCents += lineCents;
         }
 
-        row.querySelector(".line-total").textContent = currencyFormatter.format(lineCents / 100);
-        totalCents += lineCents;
+        totalAmount.textContent = isValid
+          ? currencyFormatter.format(totalCents / 100)
+          : "--";
       }
 
-      totalAmount.textContent = isValid
-        ? currencyFormatter.format(totalCents / 100)
-        : "--";
-    }
+      function updateDocumentType() {
+        const isReceipt = documentType.value === "receipt";
+        const label = isReceipt ? "receipt" : "invoice";
 
-    function updateDocumentType() {
-      const isReceipt = documentType.value === "receipt";
-      const label = isReceipt ? "receipt" : "invoice";
-
-      documentTitle.textContent = label.toUpperCase();
-      document.getElementById("from-label").textContent = isReceipt ? "RECEIVED BY" : "FROM";
-      document.getElementById("to-label").textContent = isReceipt ? "RECEIVED FROM" : "BILL TO";
-      document.getElementById("reference-label").textContent = isReceipt ? "REFERENCE" : "PROJECT / REFERENCE";
-      document.getElementById("date-label").textContent = isReceipt ? "DATE RECEIVED" : "DATE ISSUED";
-      totalLabel.textContent = isReceipt ? "TOTAL PAID" : "TOTAL AMOUNT DUE";
-      totalTable.setAttribute("aria-label", isReceipt ? "Receipt total paid" : "Invoice total amount due");
-      servicesTable.setAttribute("aria-label", `${label} services`);
-      previewButton.textContent = `Preview ${label}`;
-      updateToolbarHint();
-    }
-
-    function updateCurrency() {
-      const currencyCode = currency.value;
-      currencyFormatter = new Intl.NumberFormat("en-CA", {
-        style: "currency",
-        currency: currencyCode,
-        currencyDisplay: "narrowSymbol"
-      });
-      document.getElementById("currency-label").textContent = currencyCode;
-      document.getElementById("total-currency").textContent = currencyCode;
-      document.querySelectorAll(".amount").forEach((input) => {
-        input.setAttribute("aria-label", `Amount in ${currencyCode}`);
-      });
-      updateTotal();
-    }
-
-    function updateToolbarHint() {
-      const label = documentType.value === "receipt" ? "receipt" : "invoice";
-      if (document.body.classList.contains("preview")) {
-        toolbarHint.textContent = window.location.protocol === "file:"
-          ? `Review the ${label}, then print or save it as a PDF in your browser.`
-          : `Review the ${label}. Download sends details to the PDF service; Print / Save uses your browser.`;
-      } else {
-        toolbarHint.textContent = `Fill in your ${label} details, then preview it before printing or saving as a PDF.`;
+        documentTitle.textContent = label.toUpperCase();
+        document.getElementById("from-label").textContent = isReceipt
+          ? "RECEIVED BY"
+          : "FROM";
+        document.getElementById("to-label").textContent = isReceipt
+          ? "RECEIVED FROM"
+          : "BILL TO";
+        document.getElementById("reference-label").textContent = isReceipt
+          ? "REFERENCE"
+          : "PROJECT / REFERENCE";
+        document.getElementById("date-label").textContent = isReceipt
+          ? "DATE RECEIVED"
+          : "DATE ISSUED";
+        totalLabel.textContent = isReceipt ? "TOTAL PAID" : "TOTAL AMOUNT DUE";
+        totalTable.setAttribute(
+          "aria-label",
+          isReceipt ? "Receipt total paid" : "Invoice total amount due",
+        );
+        servicesTable.setAttribute("aria-label", `${label} services`);
+        previewButton.textContent = `Preview ${label}`;
+        updateToolbarHint();
       }
-    }
 
-    function initializeCustomSelects() {
-      const widgets = Array.from(document.querySelectorAll("[data-select-widget]"));
+      function updateCurrency() {
+        const currencyCode = currency.value;
+        currencyFormatter = new Intl.NumberFormat("en-CA", {
+          style: "currency",
+          currency: currencyCode,
+          currencyDisplay: "narrowSymbol",
+        });
+        document.getElementById("currency-label").textContent = currencyCode;
+        document.getElementById("total-currency").textContent = currencyCode;
+        document.querySelectorAll(".amount").forEach((input) => {
+          input.setAttribute("aria-label", `Amount in ${currencyCode}`);
+        });
+        updateTotal();
+      }
 
-      function closeWidget(widget, restoreFocus = false) {
-        const trigger = widget.querySelector(".select-trigger");
-        const menu = widget.querySelector(".select-menu");
-        menu.hidden = true;
-        trigger.setAttribute("aria-expanded", "false");
-        if (restoreFocus) {
-          trigger.focus();
+      function updateToolbarHint() {
+        const label = documentType.value === "receipt" ? "receipt" : "invoice";
+        if (document.body.classList.contains("preview")) {
+          toolbarHint.textContent =
+            window.location.protocol === "file:"
+              ? `Review the ${label}, then print or save it as a PDF in your browser.`
+              : `Review the ${label}. Download sends details to the PDF service; Print / Save uses your browser.`;
+        } else {
+          toolbarHint.textContent = `Fill in your ${label} details, then preview it before printing or saving as a PDF.`;
         }
       }
 
-      function closeAllWidgets() {
-        widgets.forEach((widget) => closeWidget(widget));
-      }
+      function initializeCustomSelects() {
+        const widgets = Array.from(
+          document.querySelectorAll("[data-select-widget]"),
+        );
 
-      function openWidget(widget) {
-        closeAllWidgets();
-        const trigger = widget.querySelector(".select-trigger");
-        const menu = widget.querySelector(".select-menu");
-        menu.hidden = false;
-        trigger.setAttribute("aria-expanded", "true");
-        const selected = menu.querySelector('[aria-selected="true"]');
-        (selected || menu.querySelector(".select-option")).focus();
-      }
-
-      widgets.forEach((widget) => {
-        const input = widget.querySelector('input[type="hidden"]');
-        const trigger = widget.querySelector(".select-trigger");
-        const valueLabel = trigger.querySelector("span");
-        const menu = widget.querySelector(".select-menu");
-        const options = Array.from(menu.querySelectorAll(".select-option"));
-
-        trigger.addEventListener("click", () => {
-          if (trigger.getAttribute("aria-expanded") === "true") {
-            closeWidget(widget);
-          } else {
-            openWidget(widget);
+        function closeWidget(widget, restoreFocus = false) {
+          const trigger = widget.querySelector(".select-trigger");
+          const menu = widget.querySelector(".select-menu");
+          menu.hidden = true;
+          trigger.setAttribute("aria-expanded", "false");
+          if (restoreFocus) {
+            trigger.focus();
           }
-        });
+        }
 
-        trigger.addEventListener("keydown", (event) => {
-          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-            event.preventDefault();
-            openWidget(widget);
-          }
-        });
+        function closeAllWidgets() {
+          widgets.forEach((widget) => closeWidget(widget));
+        }
 
-        options.forEach((option) => {
-          option.addEventListener("click", () => {
-            input.value = option.dataset.value;
-            valueLabel.textContent = option.textContent.trim();
-            options.forEach((item) => {
-              item.setAttribute("aria-selected", String(item === option));
-            });
-            input.dispatchEvent(new Event("change", { bubbles: true }));
-            closeWidget(widget, true);
-          });
-        });
+        function openWidget(widget) {
+          closeAllWidgets();
+          const trigger = widget.querySelector(".select-trigger");
+          const menu = widget.querySelector(".select-menu");
+          menu.hidden = false;
+          trigger.setAttribute("aria-expanded", "true");
+          const selected = menu.querySelector('[aria-selected="true"]');
+          (selected || menu.querySelector(".select-option")).focus();
+        }
 
-        menu.addEventListener("keydown", (event) => {
-          const currentIndex = options.indexOf(document.activeElement);
-          let nextIndex;
+        widgets.forEach((widget) => {
+          const input = widget.querySelector('input[type="hidden"]');
+          const trigger = widget.querySelector(".select-trigger");
+          const valueLabel = trigger.querySelector("span");
+          const menu = widget.querySelector(".select-menu");
+          const options = Array.from(menu.querySelectorAll(".select-option"));
 
-          if (event.key === "ArrowDown") {
-            nextIndex = (currentIndex + 1) % options.length;
-          } else if (event.key === "ArrowUp") {
-            nextIndex = (currentIndex - 1 + options.length) % options.length;
-          } else if (event.key === "Home") {
-            nextIndex = 0;
-          } else if (event.key === "End") {
-            nextIndex = options.length - 1;
-          } else if (event.key === "Escape") {
-            event.preventDefault();
-            closeWidget(widget, true);
-            return;
-          } else if (event.key === "Tab") {
-            closeWidget(widget);
-            return;
-          } else {
-            return;
-          }
-
-          event.preventDefault();
-          options[nextIndex].focus();
-        });
-      });
-
-      document.addEventListener("click", (event) => {
-        if (event.target instanceof Node) {
-          widgets.forEach((widget) => {
-            if (!widget.contains(event.target)) {
+          trigger.addEventListener("click", () => {
+            if (trigger.getAttribute("aria-expanded") === "true") {
               closeWidget(widget);
+            } else {
+              openWidget(widget);
             }
           });
-        }
-      });
 
-      return closeAllWidgets;
-    }
+          trigger.addEventListener("keydown", (event) => {
+            if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+              event.preventDefault();
+              openWidget(widget);
+            }
+          });
 
-    const closeCustomSelects = initializeCustomSelects();
+          options.forEach((option) => {
+            option.addEventListener("click", () => {
+              input.value = option.dataset.value;
+              valueLabel.textContent = option.textContent.trim();
+              options.forEach((item) => {
+                item.setAttribute("aria-selected", String(item === option));
+              });
+              input.dispatchEvent(new Event("change", { bubbles: true }));
+              closeWidget(widget, true);
+            });
+          });
 
-    function setPreviewMode(isPreview) {
-      if (isPreview) {
-        closeCustomSelects();
-      }
-      document.body.classList.toggle("preview", isPreview);
-      document.querySelectorAll(".invoice [contenteditable]").forEach((element) => {
-        element.setAttribute("contenteditable", String(!isPreview));
-      });
-      previewButton.hidden = isPreview;
-      backToEditButton.hidden = !isPreview;
-      downloadPdfButton.hidden = !isPreview || window.location.protocol === "file:";
-      printButton.hidden = !isPreview;
-      updateToolbarHint();
-    }
+          menu.addEventListener("keydown", (event) => {
+            const currentIndex = options.indexOf(document.activeElement);
+            let nextIndex;
 
-    documentType.addEventListener("change", updateDocumentType);
-    currency.addEventListener("change", updateCurrency);
+            if (event.key === "ArrowDown") {
+              nextIndex = (currentIndex + 1) % options.length;
+            } else if (event.key === "ArrowUp") {
+              nextIndex = (currentIndex - 1 + options.length) % options.length;
+            } else if (event.key === "Home") {
+              nextIndex = 0;
+            } else if (event.key === "End") {
+              nextIndex = options.length - 1;
+            } else if (event.key === "Escape") {
+              event.preventDefault();
+              closeWidget(widget, true);
+              return;
+            } else if (event.key === "Tab") {
+              closeWidget(widget);
+              return;
+            } else {
+              return;
+            }
 
-    previewButton.addEventListener("click", () => {
-      setPreviewMode(true);
-      backToEditButton.focus();
-      window.scrollTo(0, 0);
-    });
-
-    backToEditButton.addEventListener("click", () => {
-      setPreviewMode(false);
-      previewButton.focus();
-    });
-
-    printButton.addEventListener("click", () => {
-      window.print();
-    });
-
-    async function downloadPdf() {
-      downloadPdfButton.disabled = true;
-      downloadPdfButton.textContent = "Creating PDF...";
-      try {
-        if (totalAmount.textContent === "--") {
-          throw new Error("Complete all amounts before downloading the PDF.");
-        }
-
-        const payload = {
-          document_type: documentType.value,
-          business_name: document.getElementById("business-name").innerText.trim(),
-          from_name: document.getElementById("from-value").innerText.trim(),
-          bill_to: document.getElementById("to-value").innerText.trim(),
-          reference: document.getElementById("reference-value").innerText.trim(),
-          date: document.getElementById("date-value").innerText.trim(),
-          location: document.getElementById("location-value").innerText.trim(),
-          payment_type: document.getElementById("payment-type-value").innerText.trim(),
-          currency: currency.value,
-          payment_method: document.getElementById("payment-method").innerText.trim(),
-          thank_you: document.getElementById("thank-you").innerText.trim(),
-          signature: document.getElementById("signature-value").innerText.trim(),
-          line_items: Array.from(lineItems.rows, (row) => ({
-            description: row.querySelector(".item-description").innerText.trim(),
-            amount: row.querySelector(".amount").valueAsNumber
-          }))
-        };
-        const response = await fetch("/api/pdf", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
+            event.preventDefault();
+            options[nextIndex].focus();
+          });
         });
-        if (!response.ok) {
-          throw new Error(`PDF service returned ${response.status}.`);
-        }
 
-        const pdfUrl = URL.createObjectURL(await response.blob());
-        const link = document.createElement("a");
-        link.href = pdfUrl;
-        link.download = `${documentType.value}.pdf`;
-        document.body.append(link);
-        link.click();
-        link.remove();
-        window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
-      } catch (error) {
-        toolbarHint.textContent = error instanceof Error
-          ? `Could not create PDF: ${error.message}`
-          : "Could not create PDF.";
-      } finally {
-        downloadPdfButton.disabled = false;
-        downloadPdfButton.textContent = "Download PDF";
+        document.addEventListener("click", (event) => {
+          if (event.target instanceof Node) {
+            widgets.forEach((widget) => {
+              if (!widget.contains(event.target)) {
+                closeWidget(widget);
+              }
+            });
+          }
+        });
+
+        return closeAllWidgets;
       }
-    }
 
-    downloadPdfButton.addEventListener("click", downloadPdf);
+      const closeCustomSelects = initializeCustomSelects();
 
-    addItemButton.addEventListener("click", () => {
-      const row = addLineItem();
-      row.querySelector(".item-description").focus();
-    });
+      function setPreviewMode(isPreview) {
+        if (isPreview) {
+          closeCustomSelects();
+        }
+        document.body.classList.toggle("preview", isPreview);
+        document
+          .querySelectorAll(".invoice [contenteditable]")
+          .forEach((element) => {
+            element.setAttribute("contenteditable", String(!isPreview));
+          });
+        previewButton.hidden = isPreview;
+        backToEditButton.hidden = !isPreview;
+        downloadPdfButton.hidden =
+          !isPreview || window.location.protocol === "file:";
+        printButton.hidden = !isPreview;
+        updateToolbarHint();
+      }
 
-    lineItems.addEventListener("input", updateTotal);
-    lineItems.addEventListener("click", (event) => {
-      if (event.target instanceof Element) {
-        const removeButton = event.target.closest(".remove-item");
-        if (removeButton) {
-          removeButton.closest("tr").remove();
-          updateTotal();
+      documentType.addEventListener("change", updateDocumentType);
+      currency.addEventListener("change", updateCurrency);
+
+      previewButton.addEventListener("click", () => {
+        setPreviewMode(true);
+        backToEditButton.focus();
+        window.scrollTo(0, 0);
+      });
+
+      backToEditButton.addEventListener("click", () => {
+        setPreviewMode(false);
+        previewButton.focus();
+      });
+
+      printButton.addEventListener("click", () => {
+        window.print();
+      });
+
+      async function downloadPdf() {
+        downloadPdfButton.disabled = true;
+        downloadPdfButton.textContent = "Creating PDF...";
+        try {
+          if (totalAmount.textContent === "--") {
+            throw new Error("Complete all amounts before downloading the PDF.");
+          }
+
+          const payload = {
+            document_type: documentType.value,
+            business_name: document
+              .getElementById("business-name")
+              .innerText.trim(),
+            from_name: document.getElementById("from-value").innerText.trim(),
+            bill_to: document.getElementById("to-value").innerText.trim(),
+            reference: document
+              .getElementById("reference-value")
+              .innerText.trim(),
+            date: document.getElementById("date-value").innerText.trim(),
+            location: document
+              .getElementById("location-value")
+              .innerText.trim(),
+            payment_type: document
+              .getElementById("payment-type-value")
+              .innerText.trim(),
+            currency: currency.value,
+            payment_method: document
+              .getElementById("payment-method")
+              .innerText.trim(),
+            thank_you: document.getElementById("thank-you").innerText.trim(),
+            signature: document
+              .getElementById("signature-value")
+              .innerText.trim(),
+            line_items: Array.from(lineItems.rows, (row) => ({
+              description: row
+                .querySelector(".item-description")
+                .innerText.trim(),
+              amount: row.querySelector(".amount").valueAsNumber,
+            })),
+          };
+          const response = await fetch("/api/pdf", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          });
+          if (!response.ok) {
+            throw new Error(`PDF service returned ${response.status}.`);
+          }
+
+          const pdfUrl = URL.createObjectURL(await response.blob());
+          const link = document.createElement("a");
+          link.href = pdfUrl;
+          link.download = `${documentType.value}.pdf`;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(pdfUrl), 1000);
+        } catch (error) {
+          toolbarHint.textContent =
+            error instanceof Error
+              ? `Could not create PDF: ${error.message}`
+              : "Could not create PDF.";
+        } finally {
+          downloadPdfButton.disabled = false;
+          downloadPdfButton.textContent = "Download PDF";
         }
       }
-    });
 
-    updateCurrency();
-    addLineItem();
-    updateDocumentType();
-  </script>
-</body>
+      downloadPdfButton.addEventListener("click", downloadPdf);
+
+      addItemButton.addEventListener("click", () => {
+        const row = addLineItem();
+        row.querySelector(".item-description").focus();
+      });
+
+      lineItems.addEventListener("input", updateTotal);
+      lineItems.addEventListener("click", (event) => {
+        if (event.target instanceof Element) {
+          const removeButton = event.target.closest(".remove-item");
+          if (removeButton) {
+            removeButton.closest("tr").remove();
+            updateTotal();
+          }
+        }
+      });
+
+      updateCurrency();
+      addLineItem();
+      updateDocumentType();
+    </script>
+  </body>
 </html>
