@@ -198,6 +198,9 @@
         data-edit-label="Business name"
         data-placeholder="Business name or logo"
       ></div>
+      <div id="tax-id-display" class="subtitle" hidden>
+        Tax ID: <span id="tax-id-value"></span>
+      </div>
       <hr />
 
       <table class="info" aria-label="Invoice details">
@@ -262,6 +265,26 @@
               ></span>
             </td>
           </tr>
+          <tr id="invoice-extra-row" hidden>
+            <td id="document-number-cell" hidden>
+              <b id="document-number-label">INVOICE NUMBER</b><br /><span
+                id="document-number-value"
+                contenteditable="true"
+                spellcheck="false"
+                data-edit-label="Invoice number"
+                data-placeholder="Auto-generated"
+              ></span>
+            </td>
+            <td id="due-date-cell" hidden>
+              <b>DUE DATE</b><br /><span
+                id="due-date-value"
+                contenteditable="true"
+                spellcheck="false"
+                data-edit-label="Due date"
+                data-placeholder="Enter due date"
+              ></span>
+            </td>
+          </tr>
         </tbody>
       </table>
 
@@ -320,8 +343,118 @@
         + Add service or item
       </button>
 
+      <fieldset id="tax-controls" class="feature-controls no-print" hidden>
+        <legend id="tax-controls-title">Tax details</legend>
+        <div class="feature-control-grid">
+          <label>
+            Tax name
+            <input id="tax-label" type="text" maxlength="60" value="Tax" />
+          </label>
+          <label>
+            Tax ID <span class="optional-label">(optional)</span>
+            <input
+              id="tax-id"
+              type="text"
+              maxlength="100"
+              placeholder="Business tax number"
+            />
+          </label>
+          <label>
+            Rate (%)
+            <input id="tax-rate" type="text" value="0" inputmode="decimal" />
+          </label>
+        </div>
+        <p class="feature-control-help">
+          Tax is calculated on the subtotal after any discount.
+        </p>
+      </fieldset>
+
+      <fieldset id="discount-controls" class="feature-controls no-print" hidden>
+        <legend id="discount-controls-title">Discount</legend>
+        <div class="feature-control-grid discount-control-grid">
+          <div class="select-group" data-select-widget>
+            <span id="discount-type-label" class="select-label"
+              >Discount type</span
+            >
+            <input id="discount-type" type="hidden" value="percent" />
+            <button
+              class="select-trigger"
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-labelledby="discount-type-label discount-type-value"
+              aria-controls="discount-type-options"
+            >
+              <span id="discount-type-value">Percentage</span>
+              <span class="select-chevron" aria-hidden="true"></span>
+            </button>
+            <div
+              id="discount-type-options"
+              class="select-menu"
+              role="listbox"
+              aria-labelledby="discount-type-label"
+              hidden
+            >
+              <button
+                class="select-option"
+                type="button"
+                role="option"
+                data-value="percent"
+                aria-selected="true"
+                tabindex="-1"
+              >
+                Percentage
+              </button>
+              <button
+                class="select-option"
+                type="button"
+                role="option"
+                data-value="fixed"
+                aria-selected="false"
+                tabindex="-1"
+              >
+                Fixed amount
+              </button>
+            </div>
+          </div>
+          <label>
+            <span id="discount-value-label">Discount (%)</span>
+            <input
+              id="discount-value"
+              type="text"
+              value="0"
+              inputmode="decimal"
+            />
+          </label>
+        </div>
+        <p class="feature-control-help">
+          Discounts reduce the subtotal before tax is calculated. Deposits are
+          coming soon.
+        </p>
+      </fieldset>
+      <p
+        id="adjustment-error"
+        class="feature-control-error no-print"
+        role="alert"
+        hidden
+      >
+        Check the tax or discount values.
+      </p>
+
       <table class="total" aria-label="Total amount due">
         <tbody>
+          <tr id="subtotal-row" class="adjustment-row" hidden>
+            <td>Subtotal</td>
+            <td id="subtotal-amount"></td>
+          </tr>
+          <tr id="discount-row" class="adjustment-row" hidden>
+            <td id="discount-label"></td>
+            <td id="discount-amount"></td>
+          </tr>
+          <tr id="tax-row" class="adjustment-row" hidden>
+            <td id="tax-total-label"></td>
+            <td id="tax-total-amount"></td>
+          </tr>
           <tr>
             <td id="total-label">TOTAL AMOUNT DUE</td>
             <td>
@@ -405,8 +538,8 @@
           <span class="feature-picker-eyebrow">MAKE IT YOURS</span>
           <h2 id="feature-picker-title">What else would help your business?</h2>
           <p>
-            Choose the extras you'd like to see in a future version. These
-            options are ideas only and won’t change your invoice.
+            Enable an available feature to add it to this invoice. Other options
+            are coming soon.
           </p>
         </div>
         <button
@@ -422,24 +555,38 @@
         <section class="feature-group" aria-labelledby="feature-invoice-title">
           <h3 id="feature-invoice-title">Invoice details</h3>
           <label class="feature-option">
-            <input type="checkbox" value="taxes" />
+            <input type="checkbox" value="taxes" autofocus />
             <span>
-              <strong>Taxes and tax IDs</strong>
-              <small>GST/HST, VAT, sales tax, and business tax numbers</small>
+              <strong>Tax calculation</strong>
+              <small>Show the tax breakdown and optional business tax ID</small>
             </span>
           </label>
           <label class="feature-option">
             <input type="checkbox" value="discounts-deposits" />
             <span>
-              <strong>Discounts and deposits</strong>
-              <small>Apply discounts or request an upfront deposit</small>
+              <strong>Discounts</strong>
+              <small
+                >Apply a discount and recalculate the total before tax</small
+              >
             </span>
           </label>
           <label class="feature-option">
             <input type="checkbox" value="due-dates-fees" />
             <span>
-              <strong>Due dates and late fees</strong>
-              <small>Set payment deadlines and late-fee terms</small>
+              <strong>Due date</strong>
+              <small
+                >Set a specific payment deadline; late fees are coming
+                soon</small
+              >
+            </span>
+          </label>
+          <label class="feature-option">
+            <input type="checkbox" value="invoice-number" />
+            <span>
+              <strong>Invoice number</strong>
+              <small
+                >Add an editable reference for finding this draft later</small
+              >
             </span>
           </label>
           <label class="feature-option">
@@ -470,7 +617,10 @@
             <input type="checkbox" value="recurring-invoices" />
             <span>
               <strong>Recurring invoices</strong>
-              <small>Prepare invoices on a weekly, monthly, or custom schedule</small>
+              <small
+                >Prepare invoices on a weekly, monthly, or custom
+                schedule</small
+              >
             </span>
           </label>
           <label class="feature-option">
@@ -522,7 +672,9 @@
             <input type="checkbox" value="languages" />
             <span>
               <strong>More languages</strong>
-              <small>Create invoices in your customer's preferred language</small>
+              <small
+                >Create invoices in your customer's preferred language</small
+              >
             </span>
           </label>
           <label class="feature-option">
@@ -534,9 +686,15 @@
           </label>
         </section>
       </div>
+      <p
+        id="feature-feedback"
+        class="feature-feedback"
+        aria-live="polite"
+        hidden
+      ></p>
       <div class="feature-picker-footer">
         <p id="feature-selection-status" aria-live="polite">
-          0 selected. Your choices are only a preview and aren’t saved.
+          Enable a feature to add its controls to the editor.
         </p>
         <button id="done-feature-picker" type="button">Done</button>
       </div>
@@ -546,6 +704,11 @@
       </p>
     </dialog>
 
+    <script src="static/invoice-editor/calculations.js" defer></script>
+    <script src="static/invoice-editor/features.js" defer></script>
+    <script src="static/invoice-editor/editable-fields.js" defer></script>
+    <script src="static/invoice-editor/select-controls.js" defer></script>
+    <script src="static/invoice-editor/pdf-export.js" defer></script>
     <script src="static/invoice-editor.js" defer></script>
   </body>
 </html>

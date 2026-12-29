@@ -1,10 +1,11 @@
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from generate_invoice import build_document
 
@@ -32,13 +33,47 @@ class DocumentRequest(BaseModel):
     bill_to: str = Field(default="", max_length=1000)
     reference: str = Field(default="", max_length=500)
     date: str = Field(default="", max_length=100)
+    document_number: str = Field(default="", max_length=100)
+    due_date: str = Field(default="", max_length=100)
     location: str = Field(default="", max_length=500)
     payment_type: str = Field(default="", max_length=500)
     currency: Literal["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "INR", "NPR"] = "CAD"
     payment_method: str = Field(default="", max_length=1000)
+    tax_enabled: bool = False
+    tax_label: str = Field(default="Tax", max_length=60)
+    tax_id: str = Field(default="", max_length=100)
+    tax_rate: float = Field(default=0, ge=0, le=100, allow_inf_nan=False)
+    discount_enabled: bool = False
+    discount_type: Literal["percent", "fixed"] = "percent"
+    discount_value: float = Field(default=0, ge=0, allow_inf_nan=False)
     thank_you: str = Field(default="Thank you for your business.", max_length=500)
     signature: str = Field(default="", max_length=500)
     line_items: list[LineItem] = Field(min_length=1, max_length=50)
+
+    @model_validator(mode="after")
+    def validate_discount(self) -> "DocumentRequest":
+        if not self.discount_enabled:
+            return self
+
+        if self.discount_type == "percent" and self.discount_value > 100:
+            raise ValueError("Percentage discounts cannot exceed 100%.")
+        if self.discount_type == "fixed":
+            subtotal_cents = sum(
+                int(
+                    (Decimal(str(item.amount)) * 100).quantize(
+                        Decimal("1"), rounding=ROUND_HALF_UP
+                    )
+                )
+                for item in self.line_items
+            )
+            discount_cents = int(
+                (Decimal(str(self.discount_value)) * 100).quantize(
+                    Decimal("1"), rounding=ROUND_HALF_UP
+                )
+            )
+            if discount_cents > subtotal_cents:
+                raise ValueError("Fixed discounts cannot exceed the subtotal.")
+        return self
 
 
 @app.get("/", include_in_schema=False)

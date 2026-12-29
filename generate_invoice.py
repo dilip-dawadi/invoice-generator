@@ -8,6 +8,8 @@ Requires ReportLab: python3 -m pip install reportlab
 
 from __future__ import annotations
 
+import math
+from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
 from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
@@ -175,15 +177,91 @@ def build_document(
 
     is_receipt = document_type == "receipt"
     currency = document["currency"]
-    total_amount = sum(float(item["amount"]) for item in line_items)
+    line_item_amounts = [float(item["amount"]) for item in line_items]
+    if any(
+        not math.isfinite(amount)
+        or amount < 0
+        or not math.isfinite(amount * 100)
+        or amount * 100 >= 2**53
+        for amount in line_item_amounts
+    ):
+        raise ValueError("Line item amounts must be finite and non-negative.")
+    line_item_cents = [
+        int(
+            (Decimal(str(amount)) * 100).quantize(
+                Decimal("1"), rounding=ROUND_HALF_UP
+            )
+        )
+        for amount in line_item_amounts
+    ]
+    if any(not 0 <= amount_cents < 2**53 for amount_cents in line_item_cents):
+        raise ValueError("Line item amount exceeds the supported range.")
+    subtotal_cents = sum(line_item_cents)
+    if not 0 <= subtotal_cents < 2**53:
+        raise ValueError("Invoice subtotal exceeds the supported range.")
 
-    def amount_cells(amount: float, width: float, total: bool = False) -> Table:
+    discount_enabled = bool(document.get("discount_enabled", False))
+    discount_type = document.get("discount_type", "percent")
+    discount_value = float(document.get("discount_value", 0) or 0)
+    discount_cents = 0
+    if discount_enabled:
+        if not math.isfinite(discount_value) or discount_value < 0:
+            raise ValueError("Discount must be a finite non-negative value.")
+        if discount_type == "percent":
+            if discount_value > 100:
+                raise ValueError("Percentage discounts cannot exceed 100%.")
+            discount_cents = int(
+                (
+                    Decimal(subtotal_cents)
+                    * Decimal(str(discount_value))
+                    / Decimal("100")
+                ).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+            )
+        elif discount_type == "fixed":
+            discount_cents = int(
+                (Decimal(str(discount_value)) * 100).quantize(
+                    Decimal("1"), rounding=ROUND_HALF_UP
+                )
+            )
+            if discount_cents > subtotal_cents:
+                raise ValueError("Fixed discounts cannot exceed the subtotal.")
+        else:
+            raise ValueError("discount_type must be 'percent' or 'fixed'.")
+
+    tax_enabled = bool(document.get("tax_enabled", False))
+    tax_rate = float(document.get("tax_rate", 0) or 0)
+    if not math.isfinite(tax_rate) or not 0 <= tax_rate <= 100:
+        raise ValueError("Tax rate must be between 0% and 100%.")
+    tax_cents = (
+        int(
+            (
+                Decimal(subtotal_cents - discount_cents)
+                * Decimal(str(tax_rate))
+                / Decimal("100")
+            ).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        )
+        if tax_enabled
+        else 0
+    )
+    total_cents = subtotal_cents - discount_cents + tax_cents
+    if not 0 <= total_cents < 2**53:
+        raise ValueError("Invoice total exceeds the supported range.")
+
+    def amount_cells(
+        amount: float,
+        width: float,
+        total: bool = False,
+        negative: bool = False,
+    ) -> Table:
         currency_width = 30 if total else 25
         amount_style = styles["BWTotalValue"] if total else styles["BWAmount"]
+        amount_text = f"{amount:,.2f}"
+        if negative:
+            amount_text = f"-{amount_text}"
         return Table(
             [
                 [
-                    Paragraph(f"{amount:,.2f}", amount_style),
+                    Paragraph(amount_text, amount_style),
                     Paragraph(currency, styles["BWCurrency"]),
                 ]
             ],
@@ -205,10 +283,14 @@ def build_document(
     reference_label = "REFERENCE" if is_receipt else "PROJECT / REFERENCE"
     date_label = "DATE RECEIVED" if is_receipt else "DATE ISSUED"
     total_label = "TOTAL PAID" if is_receipt else "TOTAL AMOUNT DUE"
+    business_meta = escape(str(document.get("business_name", "")))
+    tax_id = str(document.get("tax_id", "") or "").strip() if tax_enabled else ""
+    if tax_id:
+        business_meta += f"<br/>Tax ID: {escape(tax_id)}"
 
     story = [
         Paragraph(title, styles["BWTitle"]),
-        Paragraph(escape(document["business_name"]), styles["BWMeta"]),
+        Paragraph(business_meta, styles["BWMeta"]),
         Spacer(1, 0.18 * inch),
         HRFlowable(width="100%", thickness=1.2, color=black),
         Spacer(1, 0.28 * inch),
@@ -228,10 +310,32 @@ def build_document(
             Paragraph(f"<b>PAYMENT TYPE</b><br/>{escape(document['payment_type'])}", styles["BWBody"]),
         ],
     ]
+    document_number = str(document.get("document_number", "") or "").strip()
+    due_date = str(document.get("due_date", "") or "").strip()
+    if is_receipt:
+        due_date = ""
+    if document_number or due_date:
+        number_label = "RECEIPT NUMBER" if is_receipt else "INVOICE NUMBER"
+        info.append(
+            [
+                Paragraph(
+                    f"<b>{number_label}</b><br/>{escape(document_number)}"
+                    if document_number
+                    else "",
+                    styles["BWBody"],
+                ),
+                Paragraph(
+                    f"<b>DUE DATE</b><br/>{escape(due_date)}"
+                    if due_date
+                    else "",
+                    styles["BWBody"],
+                ),
+            ]
+        )
     info_table = Table(
         info,
         colWidths=[3.35 * inch, 3.35 * inch],
-        rowHeights=[0.52 * inch] * 3,
+        rowHeights=[0.52 * inch] * len(info),
     )
     info_table.setStyle(
         TableStyle(
@@ -290,15 +394,48 @@ def build_document(
     )
     story.extend([item_table, Spacer(1, 0.12 * inch)])
 
-    total = Table(
-        [
+    total_rows = []
+    if tax_enabled or discount_enabled:
+        total_rows.append(
             [
-                Paragraph(total_label, styles["BWTotalLabel"]),
-                amount_cells(total_amount, 2.05 * inch - 24, total=True),
+                Paragraph("Subtotal", styles["BWLabel"]),
+                amount_cells(subtotal_cents / 100, 2.05 * inch - 24),
             ]
-        ],
-        colWidths=[4.65 * inch, 2.05 * inch],
+        )
+    if discount_enabled:
+        discount_label = (
+            f"Discount ({discount_value:g}%)"
+            if discount_type == "percent"
+            else "Discount"
+        )
+        total_rows.append(
+            [
+                Paragraph(escape(discount_label), styles["BWLabel"]),
+                amount_cells(
+                    discount_cents / 100,
+                    2.05 * inch - 24,
+                    negative=True,
+                ),
+            ]
+        )
+    if tax_enabled:
+        tax_label = str(document.get("tax_label", "Tax") or "Tax").strip() or "Tax"
+        total_rows.append(
+            [
+                Paragraph(
+                    f"{escape(tax_label)} ({tax_rate:g}%)",
+                    styles["BWLabel"],
+                ),
+                amount_cells(tax_cents / 100, 2.05 * inch - 24),
+            ]
+        )
+    total_rows.append(
+        [
+            Paragraph(total_label, styles["BWTotalLabel"]),
+            amount_cells(total_cents / 100, 2.05 * inch - 24, total=True),
+        ]
     )
+    total = Table(total_rows, colWidths=[4.65 * inch, 2.05 * inch])
     total.setStyle(
         TableStyle(
             [
