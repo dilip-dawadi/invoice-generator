@@ -149,10 +149,10 @@ function updateToolbarHint() {
   if (document.body.classList.contains("preview")) {
     toolbarHint.textContent =
       window.location.protocol === "file:"
-        ? `Review the ${label}, then print or save it as a PDF in your browser.`
-        : `Review the ${label}. Download sends details to the PDF service; Print / Save uses your browser.`;
+        ? `Review the ${label}, then print or save it as a PDF.`
+        : `Review the ${label}, then download or print it as a PDF.`;
   } else {
-    toolbarHint.textContent = `Fill in your ${label} details, then preview it before printing or saving as a PDF.`;
+    toolbarHint.textContent = `Edit your ${label}, then preview or export it.`;
   }
 }
 

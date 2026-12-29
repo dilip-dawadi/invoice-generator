@@ -31,11 +31,11 @@ body {
 .toolbar {
   max-width: 8.5in;
   margin: 0 auto 16px;
-  padding: 18px 20px;
+  padding: 14px 16px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 16px;
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -43,7 +43,9 @@ body {
 }
 
 .toolbar-copy {
+  flex: 1 1 auto;
   min-width: 0;
+  max-width: 260px;
 }
 
 .toolbar-eyebrow {
@@ -60,7 +62,7 @@ body {
 .hint {
   margin: 0;
   color: #52525b;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -68,7 +70,13 @@ body {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.toolbar-actions > button:not(.select-trigger) {
+  min-height: 38px;
+  padding: 0 11px;
+  font-size: 12px;
 }
 
 button {
@@ -106,11 +114,12 @@ button:disabled {
 .select-group {
   position: relative;
   display: flex;
-  min-width: 110px;
+  width: 118px;
+  min-width: 0;
   flex-direction: column;
   justify-content: center;
   gap: 2px;
-  padding: 4px 8px;
+  padding: 4px 9px;
   background: var(--card);
   border: 1px solid var(--input);
   border-radius: 9px;
