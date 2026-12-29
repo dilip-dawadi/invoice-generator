@@ -260,18 +260,14 @@ function restoreDraft(draft) {
     "due-dates-fees": draft.due_date_enabled,
     "invoice-number": draft.invoice_number_enabled,
   };
-  if (typeof invoiceFeatures.restoreEnabledFeatures === "function") {
-    invoiceFeatures.restoreEnabledFeatures(enabledFeatures);
-  } else {
-    Object.entries(enabledFeatures).forEach(([value, enabled]) => {
-      const checkbox = document.querySelector(
-        `#feature-picker input[value="${value}"]`,
-      );
-      checkbox.checked = enabled;
-      checkbox.dispatchEvent(new Event("change", { bubbles: true }));
-    });
-    document.getElementById("feature-feedback").hidden = true;
-  }
+  Object.entries(enabledFeatures).forEach(([value, enabled]) => {
+    const checkbox = document.querySelector(
+      `#feature-picker input[value="${value}"]`,
+    );
+    checkbox.checked = enabled;
+    checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  document.getElementById("feature-feedback").hidden = true;
   draft.line_items.forEach((item) => {
     addLineItem(item.description, item.amount);
   });
