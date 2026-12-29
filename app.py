@@ -3,14 +3,17 @@ from typing import Literal
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from generate_invoice import build_document
 
 
 EDITOR_PATH = Path(__file__).with_name("invoice-editor.html")
+STATIC_PATH = Path(__file__).with_name("static")
 
 app = FastAPI(title="Invoice and Receipt PDF Service")
+app.mount("/static", StaticFiles(directory=STATIC_PATH), name="static")
 
 
 class LineItem(BaseModel):
