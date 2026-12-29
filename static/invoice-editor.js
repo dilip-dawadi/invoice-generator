@@ -170,6 +170,105 @@ function updateCurrency() {
   updateTotal();
 }
 
+function getEditableText(id) {
+  return document.getElementById(id).innerText;
+}
+
+function readDraft() {
+  return {
+    document_type: documentType.value,
+    business_name: getEditableText("business-name"),
+    from_name: getEditableText("from-value"),
+    bill_to: getEditableText("to-value"),
+    reference: getEditableText("reference-value"),
+    date: getEditableText("date-value"),
+    document_number: getEditableText("document-number-value"),
+    due_date: getEditableText("due-date-value"),
+    location: getEditableText("location-value"),
+    payment_type: getEditableText("payment-type-value"),
+    currency: currency.value,
+    payment_method: getEditableText("payment-method"),
+    tax_enabled: invoiceFeatures.isEnabled("taxes"),
+    tax_label: document.getElementById("tax-label").value,
+    tax_id: document.getElementById("tax-id").value,
+    tax_rate: document.getElementById("tax-rate").value,
+    discount_enabled: invoiceFeatures.isEnabled("discounts-deposits"),
+    discount_type: document.getElementById("discount-type").value,
+    discount_value: document.getElementById("discount-value").value,
+    due_date_enabled: invoiceFeatures.isEnabled("due-dates-fees"),
+    invoice_number_enabled: invoiceFeatures.isEnabled("invoice-number"),
+    thank_you: getEditableText("thank-you"),
+    signature: getEditableText("signature-value"),
+    line_items: Array.from(lineItems.rows, (row) => ({
+      description: row.querySelector(".item-description").innerText,
+      amount: row.querySelector(".amount").value,
+    })),
+  };
+}
+
+function setSelectWidgetValue(inputId, value) {
+  const input = document.getElementById(inputId);
+  const widget = input.closest("[data-select-widget]");
+  const options = Array.from(widget.querySelectorAll(".select-option"));
+  const selected = options.find((option) => option.dataset.value === value);
+  if (!selected) {
+    throw new Error(`Saved value for ${inputId} is not available.`);
+  }
+
+  input.value = value;
+  widget.querySelector(".select-trigger span").textContent =
+    selected.textContent.trim();
+  options.forEach((option) => {
+    option.setAttribute("aria-selected", String(option === selected));
+  });
+  widget.querySelector(".select-menu").hidden = true;
+  widget
+    .querySelector(".select-trigger")
+    .setAttribute("aria-expanded", "false");
+}
+
+function restoreDraft(draft) {
+  setSelectWidgetValue("document-type", draft.document_type);
+  setSelectWidgetValue("currency", draft.currency);
+  setSelectWidgetValue("discount-type", draft.discount_type);
+
+  for (const [id, value] of [
+    ["business-name", draft.business_name],
+    ["from-value", draft.from_name],
+    ["to-value", draft.bill_to],
+    ["reference-value", draft.reference],
+    ["date-value", draft.date],
+    ["document-number-value", draft.document_number],
+    ["due-date-value", draft.due_date],
+    ["location-value", draft.location],
+    ["payment-type-value", draft.payment_type],
+    ["payment-method", draft.payment_method],
+    ["thank-you", draft.thank_you],
+    ["signature-value", draft.signature],
+  ]) {
+    document.getElementById(id).textContent = value;
+  }
+
+  document.getElementById("tax-label").value = draft.tax_label;
+  document.getElementById("tax-id").value = draft.tax_id;
+  document.getElementById("tax-rate").value = draft.tax_rate;
+  document.getElementById("discount-value").value = draft.discount_value;
+  lineItems.replaceChildren();
+  invoiceFeatures.restoreEnabledFeatures({
+    taxes: draft.tax_enabled,
+    "discounts-deposits": draft.discount_enabled,
+    "due-dates-fees": draft.due_date_enabled,
+    "invoice-number": draft.invoice_number_enabled,
+  });
+  draft.line_items.forEach((item) => {
+    addLineItem(item.description, item.amount);
+  });
+  updateCurrency();
+  updateDocumentType();
+  editableFields.configure();
+  updateTotal();
+}
+
 function updateToolbarHint() {
   const label = documentType.value === "receipt" ? "receipt" : "invoice";
   if (document.body.classList.contains("preview")) {
@@ -283,3 +382,7 @@ updateCurrency();
 addLineItem();
 updateDocumentType();
 editableFields.configure();
+invoiceEditorModules.initializeDraftPersistence({
+  readDraft,
+  restoreDraft,
+});

@@ -1,17 +1,26 @@
+import hashlib
+import os
+import re
+import secrets
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI
-from fastapi.responses import FileResponse, Response
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from draft_storage import DraftStore, InvoiceDraft
 from generate_invoice import build_document
 
 
 EDITOR_PATH = Path(__file__).with_name("invoice-editor.html")
 STATIC_PATH = Path(__file__).with_name("static")
+DRAFT_COOKIE_NAME = "invoice_draft_id"
+DRAFT_COOKIE_MAX_AGE = 365 * 24 * 60 * 60
+_DRAFT_COOKIE_PATTERN = re.compile(r"^[A-Za-z0-9_-]{32,128}$")
+draft_store = DraftStore()
 
 app = FastAPI(title="Invoice and Receipt PDF Service")
 app.mount("/static", StaticFiles(directory=STATIC_PATH), name="static")
@@ -84,6 +93,57 @@ def editor() -> FileResponse:
 @app.get("/healthz", include_in_schema=False)
 def health() -> dict[str, str]:
     return {"status": "ok"}
+
+
+def _browser_draft_id(request: Request) -> str:
+    token = request.cookies.get(DRAFT_COOKIE_NAME, "")
+    if _DRAFT_COOKIE_PATTERN.fullmatch(token):
+        return token
+    return secrets.token_urlsafe(32)
+
+
+def _browser_id_hash(token: str) -> str:
+    return hashlib.sha256(token.encode("ascii")).hexdigest()
+
+
+def _draft_response(
+    request: Request,
+    token: str,
+    content: dict[str, object],
+) -> JSONResponse:
+    response = JSONResponse(content, headers={"Cache-Control": "no-store"})
+    response.set_cookie(
+        DRAFT_COOKIE_NAME,
+        token,
+        max_age=DRAFT_COOKIE_MAX_AGE,
+        path="/",
+        secure=(
+            request.url.scheme == "https"
+            or os.environ.get("INVOICE_COOKIE_SECURE", "").lower()
+            in {"1", "true", "yes"}
+        ),
+        httponly=True,
+        samesite="lax",
+    )
+    return response
+
+
+@app.get("/api/draft")
+def load_draft(request: Request) -> JSONResponse:
+    token = _browser_draft_id(request)
+    draft = draft_store.load(_browser_id_hash(token))
+    return _draft_response(
+        request,
+        token,
+        {"draft": draft.model_dump(mode="json") if draft is not None else None},
+    )
+
+
+@app.put("/api/draft")
+def save_draft(draft: InvoiceDraft, request: Request) -> JSONResponse:
+    token = _browser_draft_id(request)
+    draft_store.save(_browser_id_hash(token), draft)
+    return _draft_response(request, token, {"saved": True})
 
 
 @app.post("/api/pdf", response_class=Response)

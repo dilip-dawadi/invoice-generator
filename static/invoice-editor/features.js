@@ -209,6 +209,21 @@
       taxRateInput.setAttribute("aria-invalid", String(Boolean(taxError)));
     }
 
+    function restoreEnabledFeatures(featureStates) {
+      Object.entries(featureStates).forEach(([value, enabled]) => {
+        const checkbox = featurePicker.querySelector(
+          `input[value="${value}"]`,
+        );
+        checkbox.checked = enabled;
+      });
+      taxControls.hidden = !isEnabled("taxes");
+      discountControls.hidden = !isEnabled("discounts-deposits");
+      featureFeedback.hidden = true;
+      updateOptionalFields();
+      syncTaxIdDisplay();
+      updateSelectionCount();
+    }
+
     function updateSelectionCount() {
       const count = featurePicker.querySelectorAll(
         'input[type="checkbox"]:checked',
@@ -311,6 +326,7 @@
       getAdjustments,
       getPayloadFields,
       isEnabled,
+      restoreEnabledFeatures,
       setValidationErrors,
       syncTaxIdDisplay,
       updateDiscountValueLabel,

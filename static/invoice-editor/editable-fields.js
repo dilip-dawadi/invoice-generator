@@ -163,6 +163,7 @@
           );
         } else if (activeEditable) {
           activeEditable.textContent = fieldEditorInput.value;
+          activeEditable.dispatchEvent(new Event("input", { bubbles: true }));
           updateTotal();
         }
         pendingNewLineItem = null;

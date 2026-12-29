@@ -70,6 +70,40 @@ body {
   line-height: 1.5;
 }
 
+.draft-status-row {
+  display: flex;
+  min-height: 22px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.draft-status {
+  color: var(--muted-foreground);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.draft-status[data-state="error"] {
+  color: #b91c1c;
+}
+
+.draft-retry {
+  min-height: 22px;
+  padding: 0 7px;
+  color: #52525b;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.draft-retry:hover {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
 .toolbar-actions {
   display: flex;
   flex: 0 0 auto;
