@@ -3,8 +3,10 @@
 Run the app with:
 
 ```sh
-pip install -r requirements.txt
-uvicorn app:app --reload
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m uvicorn app:app --reload
 ```
 
 Drafts are saved by the server in SQLite at `data/invoice-drafts.sqlite3` by

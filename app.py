@@ -16,6 +16,7 @@ from generate_invoice import build_document
 
 
 EDITOR_PATH = Path(__file__).with_name("invoice-editor.html")
+FAVICON_PATH = Path(__file__).with_name("favicon.ico")
 STATIC_PATH = Path(__file__).with_name("static")
 DRAFT_COOKIE_NAME = "invoice_draft_id"
 DRAFT_COOKIE_MAX_AGE = 365 * 24 * 60 * 60
@@ -88,6 +89,11 @@ class DocumentRequest(BaseModel):
 @app.get("/", include_in_schema=False)
 def editor() -> FileResponse:
     return FileResponse(EDITOR_PATH, media_type="text/html")
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> FileResponse:
+    return FileResponse(FAVICON_PATH, media_type="image/png")
 
 
 @app.get("/healthz", include_in_schema=False)
