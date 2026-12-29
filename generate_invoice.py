@@ -80,7 +80,7 @@ def build_document(
     styles.add(
         ParagraphStyle(
             name="BWTitle",
-            fontName="Helvetica-Bold",
+            fontName="Times-Bold",
             fontSize=27,
             leading=31,
             textColor=black,
@@ -137,10 +137,20 @@ def build_document(
         ParagraphStyle(
             name="BWAmount",
             fontName="Helvetica-Bold",
-            fontSize=10,
-            leading=14,
+            fontSize=9.5,
+            leading=13,
             alignment=TA_RIGHT,
             textColor=black,
+        )
+    )
+    styles.add(
+        ParagraphStyle(
+            name="BWCurrency",
+            fontName="Helvetica-Bold",
+            fontSize=8,
+            leading=12,
+            alignment=TA_RIGHT,
+            textColor=HexColor("#555555"),
         )
     )
     styles.add(
@@ -167,8 +177,27 @@ def build_document(
     currency = document["currency"]
     total_amount = sum(float(item["amount"]) for item in line_items)
 
-    def format_amount(amount: float) -> str:
-        return f"{amount:,.2f} {currency}"
+    def amount_cells(amount: float, width: float, total: bool = False) -> Table:
+        currency_width = 30 if total else 25
+        amount_style = styles["BWTotalValue"] if total else styles["BWAmount"]
+        return Table(
+            [
+                [
+                    Paragraph(f"{amount:,.2f}", amount_style),
+                    Paragraph(currency, styles["BWCurrency"]),
+                ]
+            ],
+            colWidths=[width - currency_width, currency_width],
+            style=TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ]
+            ),
+        )
 
     title = "RECEIPT" if is_receipt else "INVOICE"
     from_label = "RECEIVED BY" if is_receipt else "FROM"
@@ -236,13 +265,13 @@ def build_document(
         items.append(
             [
                 Paragraph(escape(item["description"]), styles["BWTableBody"]),
-                Paragraph(format_amount(item["amount"]), styles["BWAmount"]),
+                amount_cells(item["amount"], 1.65 * inch - 24),
             ]
         )
 
     item_table = Table(
         items,
-        colWidths=[5.35 * inch, 1.35 * inch],
+        colWidths=[5.05 * inch, 1.65 * inch],
         repeatRows=1,
     )
     item_table.setStyle(
@@ -265,10 +294,10 @@ def build_document(
         [
             [
                 Paragraph(total_label, styles["BWTotalLabel"]),
-                Paragraph(format_amount(total_amount), styles["BWTotalValue"]),
+                amount_cells(total_amount, 2.05 * inch - 24, total=True),
             ]
         ],
-        colWidths=[5.35 * inch, 1.35 * inch],
+        colWidths=[4.65 * inch, 2.05 * inch],
     )
     total.setStyle(
         TableStyle(

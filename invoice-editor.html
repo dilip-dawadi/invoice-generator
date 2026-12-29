@@ -7,7 +7,8 @@
     <style>
       :root {
         color-scheme: light;
-        font-family: Arial, Helvetica, sans-serif;
+        font-family: "Aptos", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+        font-kerning: normal;
         color: #111;
         background: #f2f3f5;
       }
@@ -209,6 +210,7 @@
 
       h1 {
         margin: 0 0 2px;
+        font-family: Georgia, "Times New Roman", serif;
         font-size: 27px;
         line-height: 31px;
       }
@@ -492,9 +494,27 @@
 
       .total td:last-child {
         text-align: right;
+        white-space: nowrap;
+      }
+
+      .total-value {
+        display: inline-flex;
+        align-items: baseline;
+        justify-content: flex-end;
+        gap: 0.4em;
+        white-space: nowrap;
+      }
+
+      .total-value #total-amount {
         font-size: 12px;
         line-height: 15px;
-        white-space: nowrap;
+      }
+
+      .total-value #total-currency {
+        color: #555;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
       }
 
       .payment {
@@ -953,8 +973,10 @@
           <tr>
             <td id="total-label">TOTAL AMOUNT DUE</td>
             <td>
-              <span id="total-amount">$0.00</span>
-              <span id="total-currency">CAD</span>
+              <span class="total-value">
+                <span id="total-amount">$0.00</span>
+                <span id="total-currency">CAD</span>
+              </span>
             </td>
           </tr>
         </tbody>
