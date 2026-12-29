@@ -254,6 +254,10 @@ button:disabled {
   cursor: pointer;
 }
 
+.select-option[hidden] {
+  display: none;
+}
+
 .select-option:hover:not([aria-selected="true"]),
 .select-option:focus-visible:not([aria-selected="true"]) {
   color: #111;
@@ -309,6 +313,24 @@ button:hover {
   border: 1px solid var(--border);
   border-radius: 8px;
   box-shadow: 0 12px 32px #18181b0d;
+}
+
+.invoice-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.business-logo {
+  width: auto;
+  max-width: 1.5in;
+  max-height: 0.72in;
+  object-fit: contain;
+}
+
+.business-logo[hidden] {
+  display: none;
 }
 
 h1 {
@@ -730,6 +752,37 @@ hr {
   text-transform: uppercase;
 }
 
+.feature-controls > label {
+  display: block;
+  max-width: 420px;
+  color: var(--muted-foreground);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 15px;
+  text-transform: uppercase;
+}
+
+.feature-controls > label input {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 9px 11px;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.feature-controls > button {
+  margin-top: 10px;
+}
+
 .feature-control-grid input {
   display: block;
 }
@@ -1016,6 +1069,11 @@ body:not(.preview) [data-placeholder]:empty::before {
     padding: 32px 24px;
   }
 
+  .business-logo {
+    max-width: 1.1in;
+    max-height: 0.6in;
+  }
+
   .feature-picker-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1109,6 +1167,10 @@ body:not(.preview) [data-placeholder]:empty::before {
     border: 0;
     border-radius: 0;
     box-shadow: none;
+  }
+
+  .invoice-heading {
+    gap: 10px;
   }
 
   [contenteditable="true"]:hover,

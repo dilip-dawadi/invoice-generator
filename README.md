@@ -15,6 +15,11 @@ gets a separate draft, associated with a random HttpOnly cookie; invoice
 contents are not stored in localStorage. The database directory is created
 with restricted permissions, and drafts expire after a year without access.
 
+The editor supports invoices, receipts, and estimates; optional tax, discounts,
+due dates and numbering; business logos; and shipping/expense line items.
+Enabling estimates also selects the Estimate / quote document type, which can
+still be changed from the document-type menu.
+
 Open the editor through the running app at `http://127.0.0.1:8000/`. Opening
 `invoice-editor.html` directly as a file does not enable server-side saving.
 

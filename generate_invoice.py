@@ -1,4 +1,4 @@
-"""Generate a generic invoice or receipt PDF.
+"""Generate a generic invoice, estimate, or receipt PDF.
 
 Edit DOCUMENT_TYPE, DOCUMENT, and LINE_ITEMS below, then run:
     python3 generate_invoice.py
@@ -9,12 +9,15 @@ Requires ReportLab: python3 -m pip install reportlab
 from __future__ import annotations
 
 import math
+import base64
+import binascii
 from decimal import Decimal, ROUND_HALF_UP
 from io import BytesIO
 from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
 from xml.sax.saxutils import escape
 
+from PIL import Image as PillowImage
 from reportlab.lib import colors
 from reportlab.lib.colors import HexColor, black
 from reportlab.lib.enums import TA_LEFT, TA_RIGHT
@@ -23,6 +26,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import inch
 from reportlab.platypus import (
     HRFlowable,
+    Image as ReportLabImage,
     Paragraph,
     SimpleDocTemplate,
     Spacer,
@@ -62,8 +66,8 @@ def build_document(
     line_items: Sequence[Mapping[str, Any]],
     output_path: Optional[Path] = None,
 ) -> Optional[bytes]:
-    if document_type not in {"invoice", "receipt"}:
-        raise ValueError("document_type must be 'invoice' or 'receipt'.")
+    if document_type not in {"invoice", "estimate", "receipt"}:
+        raise ValueError("document_type must be 'invoice', 'estimate', or 'receipt'.")
     if not line_items:
         raise ValueError("At least one line item is required.")
 
@@ -176,6 +180,7 @@ def build_document(
     )
 
     is_receipt = document_type == "receipt"
+    is_estimate = document_type == "estimate"
     currency = document["currency"]
     line_item_amounts = [float(item["amount"]) for item in line_items]
     if any(
@@ -277,19 +282,57 @@ def build_document(
             ),
         )
 
-    title = "RECEIPT" if is_receipt else "INVOICE"
+    title = "RECEIPT" if is_receipt else "ESTIMATE" if is_estimate else "INVOICE"
     from_label = "RECEIVED BY" if is_receipt else "FROM"
     bill_to_label = "RECEIVED FROM" if is_receipt else "BILL TO"
     reference_label = "REFERENCE" if is_receipt else "PROJECT / REFERENCE"
-    date_label = "DATE RECEIVED" if is_receipt else "DATE ISSUED"
-    total_label = "TOTAL PAID" if is_receipt else "TOTAL AMOUNT DUE"
+    date_label = (
+        "DATE RECEIVED"
+        if is_receipt
+        else "DATE PREPARED"
+        if is_estimate
+        else "DATE ISSUED"
+    )
+    total_label = (
+        "TOTAL PAID"
+        if is_receipt
+        else "ESTIMATED TOTAL"
+        if is_estimate
+        else "TOTAL AMOUNT DUE"
+    )
     business_meta = escape(str(document.get("business_name", "")))
     tax_id = str(document.get("tax_id", "") or "").strip() if tax_enabled else ""
     if tax_id:
         business_meta += f"<br/>Tax ID: {escape(tax_id)}"
 
+    logo_data = str(document.get("business_logo_data", "") or "")
+    title_flowable = Paragraph(title, styles["BWTitle"])
+    if logo_data:
+        encoded_image = decode_logo_data(logo_data)
+        logo = ReportLabImage(
+            BytesIO(encoded_image),
+            width=1.45 * inch,
+            height=0.68 * inch,
+            kind="proportional",
+        )
+        heading = Table(
+            [[title_flowable, logo]],
+            colWidths=[5.15 * inch, 1.55 * inch],
+            style=TableStyle(
+                [
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("ALIGN", (1, 0), (1, 0), "RIGHT"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                    ("TOPPADDING", (0, 0), (-1, -1), 0),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                ]
+            ),
+        )
+    else:
+        heading = title_flowable
     story = [
-        Paragraph(title, styles["BWTitle"]),
+        heading,
         Paragraph(business_meta, styles["BWMeta"]),
         Spacer(1, 0.18 * inch),
         HRFlowable(width="100%", thickness=1.2, color=black),
@@ -315,7 +358,13 @@ def build_document(
     if is_receipt:
         due_date = ""
     if document_number or due_date:
-        number_label = "RECEIPT NUMBER" if is_receipt else "INVOICE NUMBER"
+        number_label = (
+            "RECEIPT NUMBER"
+            if is_receipt
+            else "ESTIMATE NUMBER"
+            if is_estimate
+            else "INVOICE NUMBER"
+        )
         info.append(
             [
                 Paragraph(
@@ -325,7 +374,7 @@ def build_document(
                     styles["BWBody"],
                 ),
                 Paragraph(
-                    f"<b>DUE DATE</b><br/>{escape(due_date)}"
+                    f"<b>{'VALID UNTIL' if is_estimate else 'DUE DATE'}</b><br/>{escape(due_date)}"
                     if due_date
                     else "",
                     styles["BWBody"],
@@ -456,6 +505,10 @@ def build_document(
             Paragraph("PAYMENT DETAILS", styles["BWLabel"]),
             Spacer(1, 0.07 * inch),
             Paragraph(f"Payment method: {escape(document['payment_method'])}", styles["BWBody"]),
+        ]
+    )
+    story.extend(
+        [
             Spacer(1, 0.28 * inch),
             HRFlowable(width="100%", thickness=0.6, color=HexColor("#777777")),
             Spacer(1, 0.18 * inch),
@@ -470,6 +523,40 @@ def build_document(
 
     print(f"Generated {output_path}")
     return None
+
+
+def decode_logo_data(data_url: str) -> bytes:
+    try:
+        header, encoded = data_url.split(",", 1)
+        if header not in {"data:image/jpeg;base64", "data:image/png;base64"}:
+            raise ValueError("The logo must be a PNG or JPEG data URL.")
+        image_bytes = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error) as error:
+        raise ValueError("The uploaded logo is not a valid PNG or JPEG image.") from error
+
+    if len(image_bytes) > 135_000:
+        raise ValueError("The uploaded logo exceeds the supported size.")
+    try:
+        with PillowImage.open(BytesIO(image_bytes)) as image:
+            if (
+                image.format not in {"JPEG", "PNG"}
+                or image.width > 4096
+                or image.height > 4096
+                or image.width * image.height > 16_000_000
+            ):
+                raise ValueError("The uploaded logo has unsupported dimensions or format.")
+            image.verify()
+        with PillowImage.open(BytesIO(image_bytes)) as image:
+            converted = image.convert("RGBA")
+            output = BytesIO()
+            converted.save(output, format="PNG")
+            return output.getvalue()
+    except (
+        OSError,
+        ValueError,
+        PillowImage.DecompressionBombError,
+    ) as error:
+        raise ValueError("The uploaded logo is not a valid PNG or JPEG image.") from error
 
 
 if __name__ == "__main__":

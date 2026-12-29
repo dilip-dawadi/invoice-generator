@@ -9,10 +9,10 @@ from typing import Literal
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from draft_storage import DraftStore, InvoiceDraft
-from generate_invoice import build_document
+from generate_invoice import build_document, decode_logo_data
 
 
 EDITOR_PATH = Path(__file__).with_name("invoice-editor.html")
@@ -37,7 +37,7 @@ class LineItem(BaseModel):
 class DocumentRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    document_type: Literal["invoice", "receipt"]
+    document_type: Literal["invoice", "estimate", "receipt"]
     business_name: str = Field(default="", max_length=200)
     from_name: str = Field(default="", max_length=1000)
     bill_to: str = Field(default="", max_length=1000)
@@ -49,6 +49,7 @@ class DocumentRequest(BaseModel):
     payment_type: str = Field(default="", max_length=500)
     currency: Literal["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "INR", "NPR"] = "CAD"
     payment_method: str = Field(default="", max_length=1000)
+    business_logo_data: str = Field(default="", max_length=180000)
     tax_enabled: bool = False
     tax_label: str = Field(default="Tax", max_length=60)
     tax_id: str = Field(default="", max_length=100)
@@ -59,6 +60,13 @@ class DocumentRequest(BaseModel):
     thank_you: str = Field(default="Thank you for your business.", max_length=500)
     signature: str = Field(default="", max_length=500)
     line_items: list[LineItem] = Field(min_length=1, max_length=50)
+
+    @field_validator("business_logo_data")
+    @classmethod
+    def validate_business_logo_data(cls, value: str) -> str:
+        if value:
+            decode_logo_data(value)
+        return value
 
     @model_validator(mode="after")
     def validate_discount(self) -> "DocumentRequest":

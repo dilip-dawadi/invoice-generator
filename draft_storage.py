@@ -18,12 +18,13 @@ class DraftLineItem(BaseModel):
 
     description: str = Field(default="", max_length=2000)
     amount: str = Field(default="0.00", max_length=64)
+    kind: Literal["service", "shipping-expense"] = "service"
 
 
 class InvoiceDraft(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    document_type: Literal["invoice", "receipt"] = "invoice"
+    document_type: Literal["invoice", "estimate", "receipt"] = "invoice"
     business_name: str = Field(default="", max_length=200)
     from_name: str = Field(default="", max_length=1000)
     bill_to: str = Field(default="", max_length=1000)
@@ -35,6 +36,8 @@ class InvoiceDraft(BaseModel):
     payment_type: str = Field(default="", max_length=500)
     currency: Literal["CAD", "USD", "EUR", "GBP", "AUD", "NZD", "INR", "NPR"] = "CAD"
     payment_method: str = Field(default="", max_length=1000)
+    payment_url: str = Field(default="", max_length=2048)
+    business_logo_data: str = Field(default="", max_length=180000)
     tax_enabled: bool = False
     tax_label: str = Field(default="Tax", max_length=60)
     tax_id: str = Field(default="", max_length=100)
@@ -44,6 +47,10 @@ class InvoiceDraft(BaseModel):
     discount_value: str = Field(default="0", max_length=64)
     due_date_enabled: bool = False
     invoice_number_enabled: bool = False
+    branding_enabled: bool = False
+    shipping_expenses_enabled: bool = False
+    online_payments_enabled: bool = False
+    estimates_enabled: bool = False
     thank_you: str = Field(default="Thank you for your business.", max_length=500)
     signature: str = Field(default="", max_length=500)
     line_items: list[DraftLineItem] = Field(

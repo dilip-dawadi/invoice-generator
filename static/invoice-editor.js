@@ -24,9 +24,10 @@ let editableFields;
 let closeCustomSelects;
 let currencyFormatter;
 
-function addLineItem(description = "", amount = "0.00") {
+function addLineItem(description = "", amount = "0.00", kind = "service") {
   const row = lineItemTemplate.content.firstElementChild.cloneNode(true);
   const amountInput = row.querySelector(".amount");
+  row.dataset.kind = kind;
   row.querySelector(".item-description").textContent = description;
   amountInput.defaultValue = amount;
   amountInput.value = amount;
@@ -123,7 +124,8 @@ function updateTotal() {
 
 function updateDocumentType() {
   const isReceipt = documentType.value === "receipt";
-  const label = isReceipt ? "receipt" : "invoice";
+  const isEstimate = documentType.value === "estimate";
+  const label = isReceipt ? "receipt" : isEstimate ? "estimate" : "invoice";
 
   documentTitle.textContent = label.toUpperCase();
   document.getElementById("from-label").textContent = isReceipt
@@ -137,11 +139,21 @@ function updateDocumentType() {
     : "PROJECT / REFERENCE";
   document.getElementById("date-label").textContent = isReceipt
     ? "DATE RECEIVED"
-    : "DATE ISSUED";
-  totalLabel.textContent = isReceipt ? "TOTAL PAID" : "TOTAL AMOUNT DUE";
+    : isEstimate
+      ? "DATE PREPARED"
+      : "DATE ISSUED";
+  totalLabel.textContent = isReceipt
+    ? "TOTAL PAID"
+    : isEstimate
+      ? "ESTIMATED TOTAL"
+      : "TOTAL AMOUNT DUE";
   totalTable.setAttribute(
     "aria-label",
-    isReceipt ? "Receipt total paid" : "Invoice total amount due",
+    isReceipt
+      ? "Receipt total paid"
+      : isEstimate
+        ? "Estimate total"
+        : "Invoice total amount due",
   );
   servicesTable.setAttribute("aria-label", `${label} services`);
   previewButton.textContent = `Preview ${label}`;
@@ -188,6 +200,7 @@ function readDraft() {
     payment_type: getEditableText("payment-type-value"),
     currency: currency.value,
     payment_method: getEditableText("payment-method"),
+    business_logo_data: document.getElementById("business-logo-data").value,
     tax_enabled: invoiceFeatures.isEnabled("taxes"),
     tax_label: document.getElementById("tax-label").value,
     tax_id: document.getElementById("tax-id").value,
@@ -197,11 +210,16 @@ function readDraft() {
     discount_value: document.getElementById("discount-value").value,
     due_date_enabled: invoiceFeatures.isEnabled("due-dates-fees"),
     invoice_number_enabled: invoiceFeatures.isEnabled("invoice-number"),
+    branding_enabled: invoiceFeatures.isEnabled("branding"),
+    shipping_expenses_enabled: invoiceFeatures.isEnabled("shipping-expenses"),
+    estimates_enabled: invoiceFeatures.isEnabled("estimates"),
     thank_you: getEditableText("thank-you"),
     signature: getEditableText("signature-value"),
     line_items: Array.from(lineItems.rows, (row) => ({
       description: row.querySelector(".item-description").innerText,
       amount: row.querySelector(".amount").value,
+      kind:
+        row.dataset.kind === "shipping-expense" ? "shipping-expense" : "service",
     })),
   };
 }
@@ -253,24 +271,53 @@ function restoreDraft(draft) {
   document.getElementById("tax-id").value = draft.tax_id;
   document.getElementById("tax-rate").value = draft.tax_rate;
   document.getElementById("discount-value").value = draft.discount_value;
+  const logoData = draft.business_logo_data;
+  document.getElementById("business-logo-data").value = logoData;
+  const businessLogo = document.getElementById("business-logo");
+  if (logoData) {
+    businessLogo.src = logoData;
+  } else {
+    businessLogo.removeAttribute("src");
+  }
+  businessLogo.hidden = !logoData;
+  document.getElementById("remove-business-logo").hidden = !logoData;
   lineItems.replaceChildren();
+  const legacyShippingRows =
+    draft.shipping_expenses_enabled &&
+    !draft.line_items.some((item) => item.kind === "shipping-expense");
+  draft.line_items.forEach((item) => {
+    const isLegacyShippingRow =
+      legacyShippingRows &&
+      item.description.trim().toLowerCase() === "shipping / expense";
+    addLineItem(
+      item.description,
+      item.amount,
+      item.kind === "shipping-expense" || isLegacyShippingRow
+        ? "shipping-expense"
+        : "service",
+    );
+  });
   const enabledFeatures = {
     taxes: draft.tax_enabled,
     "discounts-deposits": draft.discount_enabled,
     "due-dates-fees": draft.due_date_enabled,
     "invoice-number": draft.invoice_number_enabled,
+    branding: draft.branding_enabled,
+    "shipping-expenses": draft.shipping_expenses_enabled,
+    estimates: draft.estimates_enabled,
   };
-  Object.entries(enabledFeatures).forEach(([value, enabled]) => {
-    const checkbox = document.querySelector(
-      `#feature-picker input[value="${value}"]`,
-    );
-    checkbox.checked = enabled;
-    checkbox.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  const featurePicker = document.getElementById("feature-picker");
+  featurePicker.dataset.restoring = "true";
+  try {
+    Object.entries(enabledFeatures).forEach(([value, enabled]) => {
+      const checkbox = featurePicker.querySelector(`input[value="${value}"]`);
+      checkbox.checked = enabled;
+      checkbox.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  } finally {
+    delete featurePicker.dataset.restoring;
+  }
   document.getElementById("feature-feedback").hidden = true;
-  draft.line_items.forEach((item) => {
-    addLineItem(item.description, item.amount);
-  });
   updateCurrency();
   updateDocumentType();
   editableFields.configure();
@@ -278,7 +325,12 @@ function restoreDraft(draft) {
 }
 
 function updateToolbarHint() {
-  const label = documentType.value === "receipt" ? "receipt" : "invoice";
+  const label =
+    documentType.value === "receipt"
+      ? "receipt"
+      : documentType.value === "estimate"
+        ? "estimate"
+        : "invoice";
   if (document.body.classList.contains("preview")) {
     toolbarHint.textContent =
       window.location.protocol === "file:"
@@ -311,6 +363,7 @@ function setPreviewMode(isPreview) {
 invoiceFeatures = invoiceEditorModules.initializeFeatures({
   documentType,
   updateTotal,
+  addLineItem,
   getCurrency: () => currency.value,
 });
 editableFields = invoiceEditorModules.initializeEditableFields({
@@ -381,7 +434,7 @@ lineItems.addEventListener("click", (event) => {
     const removeButton = event.target.closest(".remove-item");
     if (removeButton) {
       removeButton.closest("tr").remove();
-      updateTotal();
+      lineItems.dispatchEvent(new Event("input", { bubbles: true }));
     }
   }
 });

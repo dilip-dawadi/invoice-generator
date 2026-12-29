@@ -26,8 +26,12 @@
       const menu = widget.querySelector(".select-menu");
       menu.hidden = false;
       trigger.setAttribute("aria-expanded", "true");
-      const selected = menu.querySelector('[aria-selected="true"]');
-      (selected || menu.querySelector(".select-option")).focus();
+      const visibleOptions = Array.from(menu.querySelectorAll(".select-option"))
+        .filter((option) => !option.hidden);
+      const selected = visibleOptions.find((option) =>
+        option.matches('[aria-selected="true"]'),
+      );
+      (selected || visibleOptions[0]).focus();
     }
 
     widgets.forEach((widget) => {
@@ -65,17 +69,19 @@
       });
 
       menu.addEventListener("keydown", (event) => {
-        const currentIndex = options.indexOf(document.activeElement);
+        const visibleOptions = options.filter((option) => !option.hidden);
+        const currentIndex = visibleOptions.indexOf(document.activeElement);
         let nextIndex;
 
         if (event.key === "ArrowDown") {
-          nextIndex = (currentIndex + 1) % options.length;
+          nextIndex = (currentIndex + 1) % visibleOptions.length;
         } else if (event.key === "ArrowUp") {
-          nextIndex = (currentIndex - 1 + options.length) % options.length;
+          nextIndex =
+            (currentIndex - 1 + visibleOptions.length) % visibleOptions.length;
         } else if (event.key === "Home") {
           nextIndex = 0;
         } else if (event.key === "End") {
-          nextIndex = options.length - 1;
+          nextIndex = visibleOptions.length - 1;
         } else if (event.key === "Escape") {
           event.preventDefault();
           closeWidget(widget, true);
@@ -88,7 +94,7 @@
         }
 
         event.preventDefault();
-        options[nextIndex].focus();
+        visibleOptions[nextIndex].focus();
       });
     });
 

@@ -1,7 +1,12 @@
 (() => {
   const modules = (window.InvoiceEditorModules ??= {});
 
-  modules.initializeFeatures = ({ documentType, updateTotal, getCurrency }) => {
+  modules.initializeFeatures = ({
+    documentType,
+    updateTotal,
+    getCurrency,
+    addLineItem,
+  }) => {
     const featurePicker = document.getElementById("feature-picker");
     const featurePickerButton = document.getElementById("open-feature-picker");
     const featureCount = document.getElementById("feature-count");
@@ -16,6 +21,14 @@
     const discountControls = document.getElementById("discount-controls");
     const discountTypeInput = document.getElementById("discount-type");
     const discountValueInput = document.getElementById("discount-value");
+    const brandingControls = document.getElementById("branding-controls");
+    const addExtraChargeButton = document.getElementById("add-extra-charge");
+    const lineItems = document.getElementById("line-items");
+    const logoFileInput = document.getElementById("business-logo-file");
+    const logoDataInput = document.getElementById("business-logo-data");
+    const logoImage = document.getElementById("business-logo");
+    const removeLogoButton = document.getElementById("remove-business-logo");
+    const brandingError = document.getElementById("branding-error");
     const documentNumberCell = document.getElementById("document-number-cell");
     const documentNumberLabel = document.getElementById(
       "document-number-label",
@@ -36,6 +49,9 @@
       ["discounts-deposits", "Discounts"],
       ["due-dates-fees", "Due date"],
       ["invoice-number", "Invoice number"],
+      ["branding", "Logo and branding"],
+      ["shipping-expenses", "Shipping and expenses"],
+      ["estimates", "Estimates and quotes"],
     ]);
 
     function isEnabled(value) {
@@ -46,7 +62,12 @@
 
     function makeDocumentNumber() {
       const date = new Date();
-      const prefix = documentType.value === "receipt" ? "REC" : "INV";
+      const prefix =
+        documentType.value === "receipt"
+          ? "REC"
+          : documentType.value === "estimate"
+            ? "EST"
+            : "INV";
       const datePart = [
         date.getFullYear(),
         String(date.getMonth() + 1).padStart(2, "0"),
@@ -104,13 +125,26 @@
 
     function updateOptionalFields() {
       const numberEnabled = isEnabled("invoice-number");
+      const isReceipt = documentType.value === "receipt";
+      const isEstimate = documentType.value === "estimate";
       const dueDateEnabled =
-        isEnabled("due-dates-fees") && documentType.value !== "receipt";
+        isEnabled("due-dates-fees") && !isReceipt;
 
       documentNumberLabel.textContent =
-        documentType.value === "receipt" ? "RECEIPT NUMBER" : "INVOICE NUMBER";
+        isReceipt
+          ? "RECEIPT NUMBER"
+          : isEstimate
+            ? "ESTIMATE NUMBER"
+            : "INVOICE NUMBER";
       documentNumberValue.dataset.editLabel =
-        documentType.value === "receipt" ? "Receipt number" : "Invoice number";
+        isReceipt
+          ? "Receipt number"
+          : isEstimate
+            ? "Estimate number"
+            : "Invoice number";
+      document.getElementById("due-date-label").textContent = isEstimate
+        ? "VALID UNTIL"
+        : "DUE DATE";
       documentNumberCell.hidden = !numberEnabled;
       dueDateCell.hidden = !dueDateEnabled;
       documentNumberCell.colSpan = numberEnabled && !dueDateEnabled ? 2 : 1;
@@ -119,7 +153,12 @@
       updateInfoTableBorders();
 
       if (numberEnabled) {
-        const prefix = documentType.value === "receipt" ? "REC-" : "INV-";
+        const prefix =
+          documentType.value === "receipt"
+            ? "REC-"
+            : isEstimate
+              ? "EST-"
+              : "INV-";
         const currentNumber = documentNumberValue.textContent.trim();
         if (
           !currentNumber ||
@@ -195,6 +234,120 @@
       };
     }
 
+    function syncFeatureControls() {
+      brandingControls.hidden = !isEnabled("branding");
+      addExtraChargeButton.hidden = !isEnabled("shipping-expenses");
+    }
+
+    function setDocumentType(value) {
+      const option = document.querySelector(
+        `.select-option[data-value="${value}"]`,
+      );
+      documentType.value = value;
+      document.getElementById("document-type-value").textContent =
+        option.textContent.trim();
+      document
+        .querySelectorAll("#document-type-options .select-option")
+        .forEach((item) => {
+          item.setAttribute("aria-selected", String(item === option));
+        });
+      documentType.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+
+    function updateEstimateOption() {
+      const estimateOption = document.querySelector(
+        '.select-option[data-value="estimate"]',
+      );
+      const estimatesEnabled = isEnabled("estimates");
+      estimateOption.hidden = !estimatesEnabled;
+      if (
+        estimatesEnabled &&
+        featurePicker.dataset.restoring !== "true" &&
+        documentType.value !== "estimate"
+      ) {
+        setDocumentType("estimate");
+      } else if (!estimatesEnabled && documentType.value === "estimate") {
+        setDocumentType("invoice");
+      }
+    }
+
+    function addShippingExpenseItem() {
+      const row = addLineItem("Shipping / expense", "0.00", "shipping-expense");
+      row
+        .querySelector(".item-description")
+        .dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function removeShippingExpenseItems() {
+      lineItems
+        .querySelectorAll('tr[data-kind="shipping-expense"]')
+        .forEach((row) => row.remove());
+      lineItems.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    function setLogoData(dataUrl) {
+      logoDataInput.value = dataUrl;
+      if (dataUrl) {
+        logoImage.src = dataUrl;
+      } else {
+        logoImage.removeAttribute("src");
+      }
+      logoImage.hidden = !dataUrl;
+      removeLogoButton.hidden = !dataUrl;
+    }
+
+    function dispatchDraftChange() {
+      logoDataInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+
+    async function readLogoFile(file) {
+      if (!["image/png", "image/jpeg"].includes(file.type)) {
+        throw new Error("Choose a PNG or JPEG image.");
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        throw new Error("The logo file must be 2 MB or smaller.");
+      }
+      const bitmap = await createImageBitmap(file);
+      try {
+        if (
+          bitmap.width > 4096 ||
+          bitmap.height > 4096 ||
+          bitmap.width * bitmap.height > 16_000_000
+        ) {
+          throw new Error("The logo dimensions are too large.");
+        }
+        const scale = Math.min(1, 640 / Math.max(bitmap.width, bitmap.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const compressedImage = await new Promise((resolve, reject) => {
+          canvas.toBlob(
+            (blob) => (blob ? resolve(blob) : reject(new Error("Could not process this logo."))),
+            "image/jpeg",
+            0.82,
+          );
+        });
+        const bytes = new Uint8Array(await compressedImage.arrayBuffer());
+        let binary = "";
+        bytes.forEach((byte) => {
+          binary += String.fromCharCode(byte);
+        });
+        const dataUrl = `data:image/jpeg;base64,${btoa(binary)}`;
+        if (dataUrl.length > 180_000) {
+          throw new Error("Could not compress the logo to a safe size.");
+        }
+        setLogoData(dataUrl);
+        brandingError.hidden = true;
+        dispatchDraftChange();
+      } finally {
+        bitmap.close();
+      }
+    }
+
     function syncTaxIdDisplay() {
       const taxId = taxIdInput.value.trim();
       taxIdDisplay.hidden = !isEnabled("taxes") || !taxId;
@@ -239,7 +392,7 @@
       featureSelectionStatus.textContent = count
         ? `${count} ${count === 1 ? "feature" : "features"} enabled. ` +
           "Enabled features appear in the invoice preview and PDF."
-        : "Enable one of the four available features to add it to your invoice.";
+        : "Enable an available feature to add it to your invoice.";
     }
 
     function initializeOptions() {
@@ -272,12 +425,38 @@
           } else {
             updateOptionalFields();
           }
+          syncFeatureControls();
+          if (
+            checkbox.value === "shipping-expenses" &&
+            featurePicker.dataset.restoring !== "true"
+          ) {
+            if (
+              checkbox.checked &&
+              !lineItems.querySelector('tr[data-kind="shipping-expense"]')
+            ) {
+              addShippingExpenseItem();
+            } else if (!checkbox.checked) {
+              removeShippingExpenseItems();
+            }
+          }
+          if (checkbox.value === "estimates") {
+            updateEstimateOption();
+          }
 
-          const setupLocation =
+          let setupLocation = "Configure it below the line items.";
+          if (checkbox.value === "estimates") {
+            setupLocation =
+              "Estimate / quote is selected. You can change the document type anytime.";
+          } else if (checkbox.value === "shipping-expenses") {
+            setupLocation = "Add charges in the line items above.";
+          } else if (
             checkbox.value === "invoice-number" ||
             checkbox.value === "due-dates-fees"
-              ? "Use the new field in Invoice details."
-              : "Configure it below the line items.";
+          ) {
+            setupLocation = "Use the new field in Invoice details.";
+          } else if (checkbox.value === "branding") {
+            setupLocation = "Upload your logo below the line items.";
+          }
           featureFeedback.textContent = checkbox.checked
             ? `${label} enabled. ${setupLocation}`
             : `${label} disabled.`;
@@ -316,8 +495,32 @@
       updateDiscountValueLabel();
       updateTotal();
     });
+    addExtraChargeButton.addEventListener("click", addShippingExpenseItem);
+    logoFileInput.addEventListener("change", async () => {
+      const file = logoFileInput.files?.[0];
+      if (!file) {
+        return;
+      }
+      brandingError.hidden = true;
+      try {
+        await readLogoFile(file);
+      } catch (error) {
+        brandingError.textContent =
+          error instanceof Error ? error.message : "Could not load this logo.";
+        brandingError.hidden = false;
+        logoFileInput.value = "";
+      }
+    });
+    removeLogoButton.addEventListener("click", () => {
+      setLogoData("");
+      logoFileInput.value = "";
+      brandingError.hidden = true;
+      dispatchDraftChange();
+    });
 
     initializeOptions();
+    syncFeatureControls();
+    updateEstimateOption();
     updateSelectionCount();
     updateOptionalFields();
     updateDiscountValueLabel();

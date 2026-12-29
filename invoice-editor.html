@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Invoice and Receipt Template</title>
     <link rel="icon" type="image/png" href="/favicon.ico" />
-    <link rel="stylesheet" href="static/invoice-editor.css" />
+    <link rel="stylesheet" href="static/invoice-editor.css?v=4" />
   </head>
   <body>
     <div class="toolbar">
@@ -61,6 +61,17 @@
               tabindex="-1"
             >
               Invoice
+            </button>
+            <button
+              class="select-option"
+              type="button"
+              role="option"
+              data-value="estimate"
+              hidden
+              aria-selected="false"
+              tabindex="-1"
+            >
+              Estimate / quote
             </button>
             <button
               class="select-option"
@@ -203,15 +214,20 @@
     </div>
 
     <main class="invoice">
-      <h1 id="document-title">INVOICE</h1>
-      <div
-        id="business-name"
-        class="subtitle"
-        contenteditable="true"
-        spellcheck="false"
-        data-edit-label="Business name"
-        data-placeholder="Business name or logo"
-      ></div>
+      <div class="invoice-heading">
+        <div>
+          <h1 id="document-title">INVOICE</h1>
+          <div
+            id="business-name"
+            class="subtitle"
+            contenteditable="true"
+            spellcheck="false"
+            data-edit-label="Business name"
+            data-placeholder="Business name or logo"
+          ></div>
+        </div>
+        <img id="business-logo" class="business-logo" alt="Business logo" hidden />
+      </div>
       <div id="tax-id-display" class="subtitle" hidden>
         Tax ID: <span id="tax-id-value"></span>
       </div>
@@ -290,7 +306,7 @@
               ></span>
             </td>
             <td id="due-date-cell" hidden>
-              <b>DUE DATE</b><br /><span
+              <b id="due-date-label">DUE DATE</b><br /><span
                 id="due-date-value"
                 contenteditable="true"
                 spellcheck="false"
@@ -355,6 +371,14 @@
       </template>
       <button id="add-item" class="add-item no-print" type="button">
         + Add service or item
+      </button>
+      <button
+        id="add-extra-charge"
+        class="add-item no-print"
+        type="button"
+        hidden
+      >
+        + Add another shipping / expense
       </button>
 
       <fieldset id="tax-controls" class="feature-controls no-print" hidden>
@@ -444,6 +468,21 @@
         <p class="feature-control-help">
           Discounts reduce the subtotal before tax is calculated. Deposits are
           coming soon.
+        </p>
+      </fieldset>
+      <fieldset id="branding-controls" class="feature-controls no-print" hidden>
+        <legend>Logo and branding</legend>
+        <label>
+          Business logo
+          <input id="business-logo-file" type="file" accept="image/png,image/jpeg" />
+        </label>
+        <input id="business-logo-data" type="hidden" value="" />
+        <button id="remove-business-logo" class="secondary-button" type="button" hidden>
+          Remove logo
+        </button>
+        <p id="branding-error" class="feature-control-error" role="alert" hidden></p>
+        <p class="feature-control-help">
+          PNG or JPEG, up to 2 MB. Your logo is saved with this browser’s draft.
         </p>
       </fieldset>
       <p
@@ -607,7 +646,7 @@
             <input type="checkbox" value="branding" />
             <span>
               <strong>Logo and branding</strong>
-              <small>Add a logo and customize the invoice style</small>
+              <small>Add your business logo to the invoice and PDF</small>
             </span>
           </label>
           <label class="feature-option">
@@ -617,16 +656,16 @@
               <small>Add shipping, reimbursable costs, or extra charges</small>
             </span>
           </label>
+          <label class="feature-option">
+            <input type="checkbox" value="estimates" />
+            <span>
+              <strong>Estimates and quotes</strong>
+              <small>Create a quote and switch it to an invoice when ready</small>
+            </span>
+          </label>
         </section>
         <section class="feature-group" aria-labelledby="feature-payments-title">
           <h3 id="feature-payments-title">Get paid</h3>
-          <label class="feature-option">
-            <input type="checkbox" value="online-payments" />
-            <span>
-              <strong>Online payment options</strong>
-              <small>Include payment links and ways to pay online</small>
-            </span>
-          </label>
           <label class="feature-option">
             <input type="checkbox" value="recurring-invoices" />
             <span>
@@ -635,13 +674,6 @@
                 >Prepare invoices on a weekly, monthly, or custom
                 schedule</small
               >
-            </span>
-          </label>
-          <label class="feature-option">
-            <input type="checkbox" value="estimates" />
-            <span>
-              <strong>Estimates and quotes</strong>
-              <small>Send a quote and turn approved work into an invoice</small>
             </span>
           </label>
           <label class="feature-option">
@@ -713,17 +745,17 @@
         <button id="done-feature-picker" type="button">Done</button>
       </div>
       <p class="feature-current">
-        Already here: invoices and receipts, currency selection, line items,
-        totals, and print/PDF.
+        Available now: invoices, receipts, estimates, branding, shipping and
+        expenses, tax, discounts, due dates, and invoice numbers.
       </p>
     </dialog>
 
     <script src="static/invoice-editor/calculations.js" defer></script>
-    <script src="static/invoice-editor/features.js" defer></script>
+    <script src="static/invoice-editor/features.js?v=7" defer></script>
     <script src="static/invoice-editor/editable-fields.js" defer></script>
-    <script src="static/invoice-editor/select-controls.js" defer></script>
-    <script src="static/invoice-editor/pdf-export.js" defer></script>
+    <script src="static/invoice-editor/select-controls.js?v=2" defer></script>
+    <script src="static/invoice-editor/pdf-export.js?v=2" defer></script>
     <script src="static/invoice-editor/draft-persistence.js" defer></script>
-    <script src="static/invoice-editor.js?v=3" defer></script>
+    <script src="static/invoice-editor.js?v=7" defer></script>
   </body>
 </html>

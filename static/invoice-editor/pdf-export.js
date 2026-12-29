@@ -32,6 +32,7 @@
           business_name: document
             .getElementById("business-name")
             .innerText.trim(),
+          business_logo_data: document.getElementById("business-logo-data").value,
           from_name: document.getElementById("from-value").innerText.trim(),
           bill_to: document.getElementById("to-value").innerText.trim(),
           reference: document
