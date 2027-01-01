@@ -151,16 +151,6 @@ def build_document(
     )
     styles.add(
         ParagraphStyle(
-            name="BWCurrency",
-            fontName="Helvetica-Bold",
-            fontSize=8,
-            leading=12,
-            alignment=TA_RIGHT,
-            textColor=HexColor("#555555"),
-        )
-    )
-    styles.add(
-        ParagraphStyle(
             name="BWTotalLabel",
             fontName="Helvetica-Bold",
             fontSize=10,
@@ -254,32 +244,18 @@ def build_document(
 
     def amount_cells(
         amount: float,
-        width: float,
         total: bool = False,
         negative: bool = False,
-    ) -> Table:
-        currency_width = 30 if total else 25
+    ) -> Paragraph:
         amount_style = styles["BWTotalValue"] if total else styles["BWAmount"]
         amount_text = f"{amount:,.2f}"
         if negative:
             amount_text = f"-{amount_text}"
-        return Table(
-            [
-                [
-                    Paragraph(amount_text, amount_style),
-                    Paragraph(currency, styles["BWCurrency"]),
-                ]
-            ],
-            colWidths=[width - currency_width, currency_width],
-            style=TableStyle(
-                [
-                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 0),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 0),
-                    ("TOPPADDING", (0, 0), (-1, -1), 0),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
-                ]
-            ),
+        currency_size = 8
+        return Paragraph(
+            f'{amount_text}&nbsp;&nbsp;<font name="Helvetica-Bold" '
+            f'size="{currency_size}" color="#555555">{escape(currency)}</font>',
+            amount_style,
         )
 
     title = "RECEIPT" if is_receipt else "ESTIMATE" if is_estimate else "INVOICE"
@@ -418,7 +394,7 @@ def build_document(
         items.append(
             [
                 Paragraph(escape(item["description"]), styles["BWTableBody"]),
-                amount_cells(item["amount"], 1.65 * inch - 24),
+                amount_cells(item["amount"]),
             ]
         )
 
@@ -448,7 +424,7 @@ def build_document(
         total_rows.append(
             [
                 Paragraph("Subtotal", styles["BWLabel"]),
-                amount_cells(subtotal_cents / 100, 2.05 * inch - 24),
+                amount_cells(subtotal_cents / 100),
             ]
         )
     if discount_enabled:
@@ -462,7 +438,6 @@ def build_document(
                 Paragraph(escape(discount_label), styles["BWLabel"]),
                 amount_cells(
                     discount_cents / 100,
-                    2.05 * inch - 24,
                     negative=True,
                 ),
             ]
@@ -475,13 +450,13 @@ def build_document(
                     f"{escape(tax_label)} ({tax_rate:g}%)",
                     styles["BWLabel"],
                 ),
-                amount_cells(tax_cents / 100, 2.05 * inch - 24),
+                amount_cells(tax_cents / 100),
             ]
         )
     total_rows.append(
         [
             Paragraph(total_label, styles["BWTotalLabel"]),
-            amount_cells(total_cents / 100, 2.05 * inch - 24, total=True),
+            amount_cells(total_cents / 100, total=True),
         ]
     )
     total = Table(total_rows, colWidths=[4.65 * inch, 2.05 * inch])
